@@ -87,6 +87,43 @@
       tree.innerHTML = html.join('') || '<p class="muted">수퍼바이저 정보가 있는 판매 기록이 없습니다.</p>';
       dash.set('x_sv_agency', agRows);
     }
+    // 11월 상세: 지금 배정 기준 수퍼바이저별 담당 팀 성과 (팀 번호 순, 필터와 무관하게 시트 달 전체)
+    const nov = document.querySelector('#x-nov-sv');
+    if (nov) {
+      const cm = (X.sheetMonths && X.sheetMonths[X.sheetMonths.length - 1]) || '';
+      const mlab = cm ? parseInt(cm.slice(5, 7)) + '월' : '';
+      const RM = (X.rows || []).filter(r => r.일자 && r.일자.slice(0, 7) === cm), TM = (X.td || []).filter(r => r.일자 && r.일자.slice(0, 7) === cm);
+      const wasOpen = new Set([...nov.querySelectorAll('details[open]')].map(d => d.dataset.key));
+      const fmt = v => (v == null || isNaN(+v)) ? '—' : (+v).toLocaleString('ko-KR');
+      const f2 = v => (v == null || isNaN(+v)) ? '—' : (+v).toFixed(2);
+      const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      // 팀별 현재 배정(가장 최근 기록의 인력사·SV)
+      const cur = new Map();
+      [...TM.map(r => ({ 팀: +r.팀, 일자: r.일자, 인력사: r.인력사, SV: r.SV, src: 1 })), ...RM.map(r => ({ 팀: +r.팀, 일자: r.일자, 인력사: r.인력사, SV: r.SV, src: 0 }))].filter(x => x.팀 && x.인력사).sort((a, b) => a.일자 < b.일자 ? -1 : a.일자 > b.일자 ? 1 : a.src - b.src).forEach(x => cur.set(x.팀, x));
+      const teamRows = [...cur.keys()].sort((a, b) => a - b).map(t => {
+        const g = RM.filter(r => +r.팀 === t), td = TM.filter(r => +r.팀 === t), c = cur.get(t);
+        const days = new Set([...g.map(r => r.일자), ...td.map(r => r.일자)]).size, v = sum(g, r => r.수량), h = td.filter(r => r.활동시간 != null);
+        return { 팀: t, 인력사: c.인력사, SV: c.SV || '미배정', 활동일: days, 판매: v, 일평균: r2(v / Math.max(1, days)), 미판매일: td.length ? td.filter(r => +r.판매 === 0).length : null, 판매점포: uniq(g.filter(r => r.점포코드), r => r.점포코드), 이동: td.length ? sum(td, r => r.이동) : null, 활동시간: h.length ? r2(sum(h, r => r.활동시간) / h.length) : null };
+      });
+      const html = [];
+      const agOrder = [...new Set(teamRows.map(r => r.인력사))].sort((a, b) => Math.min(...teamRows.filter(r => r.인력사 === a).map(r => r.팀)) - Math.min(...teamRows.filter(r => r.인력사 === b).map(r => r.팀)));
+      agOrder.forEach(a => {
+        const ta = teamRows.filter(r => r.인력사 === a);
+        const svs = [...group(ta, r => r.SV)].map(([sv, g]) => ({ sv, g: g.slice().sort((x, y) => x.팀 - y.팀) })).sort((x, y) => x.g[0].팀 - y.g[0].팀);
+        const svHtml = svs.map(o => {
+          const v = sum(o.g, r => r.판매), td = o.g.filter(r => r.미판매일 != null), tj = sum(o.g, r => r.활동일), nz = sum(td, r => r.미판매일);
+          const nums = o.g.map(r => r.팀); const span = nums.length > 1 && nums[nums.length - 1] - nums[0] === nums.length - 1 ? `${nums[0]}~${nums[nums.length - 1]}팀` : nums.map(n => n + '팀').join('·');
+          const trs = o.g.map(r => `<tr><td><a href="#team=${r.팀}">${r.팀}팀</a></td><td class="n">${fmt(r.활동일)}</td><td class="n">${fmt(r.판매)}</td><td class="n">${f2(r.일평균)}</td><td class="n">${fmt(r.미판매일)}</td><td class="n">${fmt(r.판매점포)}</td><td class="n">${fmt(r.이동)}</td><td class="n">${r.활동시간 == null ? '—' : r.활동시간.toFixed(1)}</td></tr>`).join('');
+          const key = `nsv|${a}|${o.sv}`;
+          return `<details class="svd sub" data-key="${esc(key)}"${wasOpen.has(key) ? ' open' : ''}><summary><b>${esc(o.sv)}</b><span class="m">${esc(span)} (${o.g.length}개) · 판매 <b>${fmt(v)}</b>대 · 팀·일당 ${f2(v / Math.max(1, tj))}${td.length ? ` · 미판매 ${Math.round(nz / Math.max(1, sum(td, r => r.활동일)) * 100)}%` : ''}</span></summary>
+            <div class="tw"><table class="plain"><thead><tr><th>팀</th><th class="n">활동일</th><th class="n">판매</th><th class="n">하루 평균</th><th class="n">미판매일</th><th class="n">판매 점포</th><th class="n">이동</th><th class="n">활동 시간</th></tr></thead><tbody>${trs}</tbody></table></div></details>`;
+        }).join('');
+        const key = `nag|${a}`, v = sum(ta, r => r.판매), tj = sum(ta, r => r.활동일);
+        html.push(`<details class="svd" data-key="${esc(key)}"${wasOpen.size === 0 || wasOpen.has(key) ? ' open' : ''}><summary><b>${esc(a)}</b><span class="m">수퍼바이저 ${svs.length}명 · 팀 ${ta.length}개 · 판매 <b>${fmt(v)}</b>대 · 팀·일당 ${f2(v / Math.max(1, tj))}</span></summary>${svHtml}</details>`);
+      });
+      nov.innerHTML = html.join('') || '<p class="muted">이번 달 기록이 없습니다.</p>';
+      const h = document.querySelector('#x-nov-sv-h'); if (h && mlab) h.textContent = `${mlab} 수퍼바이저별 담당 팀 성과 (지금 배정, 팀 번호 순)`;
+    }
     const teamsAll = [...group(R, r => r.팀)].map(([t, g]) => { const td = TD.filter(r => +r.팀 === +t); const days = new Set([...g.map(r => r.일자), ...td.map(r => r.일자)]).size; const h = td.filter(r => r.활동시간 != null); return { 팀: +t, 인력사: (td[0] || g[0]).인력사, SV: (td[0] && td[0].SV) || g[0].SV || '', 활동일수: days, 판매: sum(g, r => r.수량), 일평균: r2(sum(g, r => r.수량) / Math.max(1, days)), 미판매일: td.length ? td.filter(r => +r.판매 === 0).length : null, 이동: td.length ? sum(td, r => r.이동) : null, 평균활동시간: h.length ? r2(sum(h, r => r.활동시간) / h.length) : null, 판매점포수: uniq(g.filter(r => r.점포코드), r => r.점포코드) }; }).sort((a, b) => b.판매 - a.판매);
     dash.set('x_teams_all', teamsAll);
     relabel({ R, TD });
@@ -192,6 +229,10 @@
         <div class="card"><h3>리필스틱 종류 (대, 시트 달만)</h3><div class="chart sm" data-draw="hbar" data-source="x_stick_all" data-label="스틱" data-value="판매"></div>
           <h3 style="margin-top:14px">판매 경로 (대)</h3><div class="chart sm" data-draw="hbar" data-source="x_route" data-label="경로" data-value="판매"></div></div>
       </div>`);
+    add('p-nov-intro', `
+      <div class="card" style="margin-top:var(--cds-gap-md)"><h3 id="x-nov-sv-h">수퍼바이저별 담당 팀 성과 (지금 배정, 팀 번호 순)</h3>
+        <p class="muted">팀마다 가장 최근 기록의 인력사·수퍼바이저를 현재 배정으로 봅니다. 수퍼바이저는 맡은 첫 팀 번호 순, 팀은 번호 순입니다. 이 표는 위 필터와 상관없이 이번 달 전체를 셉니다. 미판매일·이동·활동 시간은 활동 기록 기준, 팀 번호를 누르면 팀 상세로 갑니다.</p>
+        <div id="x-nov-sv"></div></div>`);
     add('p-long-people', `
       <h2>더 보기: 수퍼바이저와 팀</h2>
       <style>
