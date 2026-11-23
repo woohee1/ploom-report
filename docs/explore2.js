@@ -58,6 +58,35 @@
     dash.set('x_sv_sales_top', svSales.filter(r => r.판매팀일 >= 20).slice(0, 15));
     const svMonthTbl = document.querySelector('#x-sv-month');
     if (svMonthTbl) { svMonthTbl.querySelector('thead').innerHTML = '<tr><th data-field="SV">SV</th><th data-field="인력사">인력사</th>' + monthsAll.map(m => `<th class="n" data-field="${m}">${m}</th>`).join('') + '<th class="n" data-field="팀일당">전체</th></tr>'; const tb = svMonthTbl.querySelector('tbody'); tb.dataset.cols = ['SV', '인력사', ...monthsAll, '팀일당'].join(','); tb.dataset.fmts = [',', ',', ...monthsAll.map(() => '.2f'), '.2f'].join(','); }
+    // 인력사 → 수퍼바이저 → 담당 팀 트리 (접어 두고 필요한 것만 편다)
+    const tree = document.querySelector('#x-sv-tree');
+    if (tree) {
+      const wasOpen = new Set([...tree.querySelectorAll('details[open]')].map(d => d.dataset.key));
+      const fmt = v => (v == null || isNaN(+v)) ? '—' : (+v).toLocaleString('ko-KR');
+      const f2 = v => (v == null || isNaN(+v)) ? '—' : (+v).toFixed(2);
+      const mrange = ms => ms.length > 1 ? `${ms[0]}~${ms[ms.length - 1]}` : (ms[0] || '—');
+      const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const svR = R.filter(r => r.SV);
+      const agRows = [], html = [];
+      const agOrder = AG.filter(a => svR.some(r => r.인력사 === a)).concat([...new Set(svR.map(r => r.인력사))].filter(a => !AG.includes(a)));
+      agOrder.forEach(a => {
+        const ga = svR.filter(r => r.인력사 === a); if (!ga.length) return;
+        const svs = [...group(ga, r => r.SV)].map(([sv, g]) => ({ sv, g, 판매: sum(g, r => r.수량), 팀일: uniq(g, r => r.팀일), 팀수: uniq(g, r => r.월 + '|' + r.팀), ms: [...new Set(g.map(r => r.월))].sort((x, y) => parseInt(x) - parseInt(y)) })).sort((x, y) => y.판매 - x.판매);
+        const tot = sum(ga, r => r.수량), tj = uniq(ga, r => r.팀일);
+        agRows.push({ 인력사: a, SV수: svs.length, 팀수: uniq(ga, r => r.월 + '|' + r.팀), 판매: tot, 판매팀일: tj, 팀일당: r2(tot / Math.max(1, tj)) });
+        const inner = svs.map(o => {
+          const teams = [...group(o.g, r => r.팀)].map(([t, g]) => { const ms = [...new Set(g.map(r => r.월))].sort((x, y) => parseInt(x) - parseInt(y)); const d = uniq(g, r => r.일자), v = sum(g, r => r.수량); return { 팀: +t, 담당달: mrange(ms), 판매일: d, 판매: v, 일당: r2(v / Math.max(1, d)), 판매점포: uniq(g.filter(r => r.점포코드), r => r.점포코드) }; }).sort((x, y) => y.판매 - x.판매);
+          const trs = teams.map(t => `<tr><td><a href="#team=${t.팀}">${t.팀}팀</a></td><td>${esc(t.담당달)}</td><td class="n">${fmt(t.판매일)}</td><td class="n">${fmt(t.판매)}</td><td class="n">${f2(t.일당)}</td><td class="n">${fmt(t.판매점포)}</td></tr>`).join('');
+          const key = `sv|${a}|${o.sv}`;
+          return `<details class="svd sub" data-key="${esc(key)}"${wasOpen.has(key) ? ' open' : ''}><summary><b>${esc(o.sv)}</b><span class="m">팀 ${o.팀수}개 · 판매 <b>${fmt(o.판매)}</b>대 · 팀·일당 ${f2(o.판매 / Math.max(1, o.팀일))} · ${esc(mrange(o.ms))}</span></summary>
+            <div class="tw"><table class="plain"><thead><tr><th>팀</th><th>담당 달</th><th class="n">판매일</th><th class="n">판매</th><th class="n">하루 평균</th><th class="n">판매 점포</th></tr></thead><tbody>${trs}</tbody></table></div></details>`;
+        }).join('');
+        const key = `ag|${a}`;
+        html.push(`<details class="svd" data-key="${esc(key)}"${wasOpen.has(key) ? ' open' : ''}><summary><b>${esc(a)}</b><span class="m">수퍼바이저 ${svs.length}명 · 팀 ${uniq(ga, r => r.월 + '|' + r.팀)}개 · 판매 <b>${fmt(tot)}</b>대 · 팀·일당 ${f2(tot / Math.max(1, tj))}</span></summary>${inner}</details>`);
+      });
+      tree.innerHTML = html.join('') || '<p class="muted">수퍼바이저 정보가 있는 판매 기록이 없습니다.</p>';
+      dash.set('x_sv_agency', agRows);
+    }
     const teamsAll = [...group(R, r => r.팀)].map(([t, g]) => { const td = TD.filter(r => +r.팀 === +t); const days = new Set([...g.map(r => r.일자), ...td.map(r => r.일자)]).size; const h = td.filter(r => r.활동시간 != null); return { 팀: +t, 인력사: (td[0] || g[0]).인력사, SV: (td[0] && td[0].SV) || g[0].SV || '', 활동일수: days, 판매: sum(g, r => r.수량), 일평균: r2(sum(g, r => r.수량) / Math.max(1, days)), 미판매일: td.length ? td.filter(r => +r.판매 === 0).length : null, 이동: td.length ? sum(td, r => r.이동) : null, 평균활동시간: h.length ? r2(sum(h, r => r.활동시간) / h.length) : null, 판매점포수: uniq(g.filter(r => r.점포코드), r => r.점포코드) }; }).sort((a, b) => b.판매 - a.판매);
     dash.set('x_teams_all', teamsAll);
     relabel({ R, TD });
@@ -165,19 +194,41 @@
       </div>`);
     add('p-long-people', `
       <h2>더 보기: 수퍼바이저와 팀</h2>
-      <div class="grid2">
-        <div class="card"><h3>수퍼바이저별 팀·일당 판매 (대, 전 기간)</h3><div class="chart" data-draw="hbar" data-source="x_sv_sales_top" data-label="SV" data-label2="인력사" data-value="팀일당" data-fmt=".2f" data-sub="판매" data-subunit="대"></div><p class="muted">판매 팀·일 20 이상인 수퍼바이저 상위 15명. 팀·일당 = 판매 ÷ 판매가 있었던 팀·일.</p></div>
-        <div class="card"><h3>수퍼바이저별 달별 팀·일당 판매 (대)</h3><div class="tw"><table data-source="x_sv_sales" id="x-sv-month"><thead></thead><tbody data-draw="tbl" data-cols="SV,인력사,팀일당" data-fmts=",,.2f"></tbody></table></div><p class="muted">빈칸은 그 달 배정이 없던 수퍼바이저. 4월은 팀배정표가 없어 수퍼바이저를 알 수 없습니다.</p></div>
+      <style>
+        .pl details.svd{margin:6px 0 0;border:1px solid var(--color-border);border-radius:8px;padding:0;color:var(--color-fg);font-size:inherit}
+        .pl details.svd>summary{padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;list-style:none}
+        .pl details.svd>summary::-webkit-details-marker{display:none}
+        .pl details.svd>summary::before{content:'';display:inline-block;width:7px;height:7px;border-right:2px solid var(--color-fg-muted);border-bottom:2px solid var(--color-fg-muted);transform:rotate(-45deg);margin-right:4px;transition:transform .15s}
+        .pl details.svd[open]>summary::before{transform:rotate(45deg)}
+        .pl details.svd>summary .m{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+        .pl details.svd>summary .m b{color:var(--color-fg)}
+        .pl details.svd.sub{margin:4px 12px 8px}
+        .pl details.svd .tw{padding:0 12px 10px}
+        .pl details.svd table.plain{width:100%;border-collapse:collapse;font-size:var(--cds-font-size-caption)}
+        .pl details.svd table.plain th,.pl details.svd table.plain td{padding:5px 8px;border-bottom:1px solid var(--color-border);text-align:left}
+        .pl details.svd table.plain .n{text-align:right;font-variant-numeric:tabular-nums}
+        .pl details.svd .card{margin:0 12px 12px;box-shadow:none}
+      </style>
+      <div class="card"><h3>인력사별 요약 (전 기간, 수퍼바이저 정보가 있는 판매)</h3>
+        <div class="tw"><table data-source="x_sv_agency"><thead><tr><th data-field="인력사">인력사</th><th class="n" data-field="SV수">수퍼바이저</th><th class="n" data-field="팀수">팀 수(월 합)</th><th class="n" data-field="판매">판매</th><th class="n" data-field="판매팀일">판매 팀·일</th><th class="n" data-field="팀일당">팀·일당</th></tr></thead>
+        <tbody data-draw="tbl" data-cols="인력사,SV수,팀수,판매,판매팀일,팀일당" data-fmts=",,,,,.2f"></tbody></table></div>
+        <p class="muted">아래에서 인력사를 펴면 수퍼바이저, 수퍼바이저를 펴면 담당 팀별 판매가 나옵니다. 수퍼바이저는 달별 팀배정표 기준이라 달마다 맡은 팀이 다를 수 있고, 4월은 배정표가 없어 빠집니다.</p>
+        <div id="x-sv-tree"></div>
       </div>
-      <div class="card" style="margin-top:var(--cds-gap-md)"><h3>수퍼바이저별 판매 요약 (전 기간, 판매 기록 기준)</h3>
-        <div class="tw"><table data-source="x_sv_sales"><thead><tr><th data-field="SV">SV</th><th data-field="인력사">인력사</th><th data-field="기간">기간</th><th class="n" data-field="활동월수">활동 월수</th><th class="n" data-field="팀수">팀 수(월 합)</th><th class="n" data-field="판매일수">판매일</th><th class="n" data-field="판매팀일">판매 팀·일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="팀일당">팀·일당</th></tr></thead>
-        <tbody data-draw="tbl" data-cols="SV,인력사,기간,활동월수,팀수,판매일수,판매팀일,판매,팀일당" data-fmts=",,,,,,,,.2f"></tbody></table></div><p class="muted">수퍼바이저는 그 달 팀배정표 기준이라 달마다 맡은 팀이 다를 수 있습니다. 팀 수는 달별 배정 팀을 모두 더한 값입니다.</p></div>
-      <div class="card" style="margin-top:var(--cds-gap-md)"><h3>수퍼바이저별 성과 (활동 기록이 있는 달)</h3>
-        <div class="tw"><table data-source="x_sv_all"><thead><tr><th data-field="SV">SV</th><th data-field="인력사">인력사</th><th class="n" data-field="팀수">팀 수</th><th class="n" data-field="활동팀일">활동 팀·일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="팀일평균">팀·일당</th><th class="n" data-field="미판매율">미판매 %</th><th class="n" data-field="평균활동시간">평균 활동 시간</th></tr></thead>
-        <tbody data-draw="tbl" data-cols="SV,인력사,팀수,활동팀일,판매,팀일평균,미판매율,평균활동시간" data-fmts=",,,,,.2f,.1f,.1f"></tbody></table></div><p class="muted">머리글을 누르면 정렬됩니다. 위 필터의 SV를 고르면 그 SV 팀만 모든 메뉴에 반영됩니다.</p></div>
-      <div class="card" style="margin-top:var(--cds-gap-md)"><h3>팀별 성과</h3>
-        <div class="tw"><table data-source="x_teams_all" data-row-key="팀"><thead><tr><th class="n" data-field="팀">팀</th><th data-field="인력사">인력사</th><th data-field="SV">SV</th><th class="n" data-field="활동일수">활동일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="일평균">하루 평균</th><th class="n" data-field="미판매일">미판매일</th><th class="n" data-field="판매점포수">판매 점포</th><th class="n" data-field="이동">이동</th><th class="n" data-field="평균활동시간">활동 시간</th></tr></thead>
-        <tbody data-draw="tbl" data-cols="팀,인력사,SV,활동일수,판매,일평균,미판매일,판매점포수,이동,평균활동시간" data-fmts="d,,,,,.2f,,,,.1f"></tbody></table></div><p class="muted">팀 번호를 누르면 팀 상세로 갑니다. 미판매일·이동·활동 시간은 활동 기록이 있는 달만 셉니다.</p></div>`);
+      <details class="svd" data-key="c|bar" style="margin-top:var(--cds-gap-md)"><summary><b>수퍼바이저별 팀·일당 판매 막대 (전 기간)</b><span class="m">판매 팀·일 20 이상, 상위 15명</span></summary>
+        <div class="card" style="margin-top:8px"><div class="chart" data-draw="hbar" data-source="x_sv_sales_top" data-label="SV" data-label2="인력사" data-value="팀일당" data-fmt=".2f" data-sub="판매" data-subunit="대"></div><p class="muted">팀·일당 = 판매 ÷ 판매가 있었던 팀·일.</p></div></details>
+      <details class="svd" data-key="c|month"><summary><b>수퍼바이저별 달별 팀·일당 (대)</b><span class="m">달마다 비교</span></summary>
+        <div class="card" style="margin-top:8px"><div class="tw"><table data-source="x_sv_sales" id="x-sv-month"><thead></thead><tbody data-draw="tbl" data-cols="SV,인력사,팀일당" data-fmts=",,.2f"></tbody></table></div><p class="muted">빈칸은 그 달 배정이 없던 수퍼바이저. 머리글을 누르면 정렬됩니다.</p></div></details>
+      <details class="svd" data-key="c|sum"><summary><b>수퍼바이저별 판매 요약표 (전 기간)</b><span class="m">기간·월수·팀 수·판매일·팀·일당</span></summary>
+        <div class="card" style="margin-top:8px"><div class="tw"><table data-source="x_sv_sales"><thead><tr><th data-field="SV">SV</th><th data-field="인력사">인력사</th><th data-field="기간">기간</th><th class="n" data-field="활동월수">활동 월수</th><th class="n" data-field="팀수">팀 수(월 합)</th><th class="n" data-field="판매일수">판매일</th><th class="n" data-field="판매팀일">판매 팀·일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="팀일당">팀·일당</th></tr></thead>
+        <tbody data-draw="tbl" data-cols="SV,인력사,기간,활동월수,팀수,판매일수,판매팀일,판매,팀일당" data-fmts=",,,,,,,,.2f"></tbody></table></div></div></details>
+      <details class="svd" data-key="c|ops"><summary><b>수퍼바이저별 운영 지표 (활동 기록이 있는 달)</b><span class="m">미판매 %·활동 시간 포함, 10월~</span></summary>
+        <div class="card" style="margin-top:8px"><div class="tw"><table data-source="x_sv_all"><thead><tr><th data-field="SV">SV</th><th data-field="인력사">인력사</th><th class="n" data-field="팀수">팀 수</th><th class="n" data-field="활동팀일">활동 팀·일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="팀일평균">팀·일당</th><th class="n" data-field="미판매율">미판매 %</th><th class="n" data-field="평균활동시간">평균 활동 시간</th></tr></thead>
+        <tbody data-draw="tbl" data-cols="SV,인력사,팀수,활동팀일,판매,팀일평균,미판매율,평균활동시간" data-fmts=",,,,,.2f,.1f,.1f"></tbody></table></div><p class="muted">위 필터의 SV를 고르면 그 SV 팀만 모든 메뉴에 반영됩니다.</p></div></details>
+      <details class="svd" data-key="c|teams"><summary><b>팀별 성과</b><span class="m">팀 번호를 누르면 팀 상세</span></summary>
+        <div class="card" style="margin-top:8px"><div class="tw"><table data-source="x_teams_all" data-row-key="팀"><thead><tr><th class="n" data-field="팀">팀</th><th data-field="인력사">인력사</th><th data-field="SV">SV</th><th class="n" data-field="활동일수">활동일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="일평균">하루 평균</th><th class="n" data-field="미판매일">미판매일</th><th class="n" data-field="판매점포수">판매 점포</th><th class="n" data-field="이동">이동</th><th class="n" data-field="평균활동시간">활동 시간</th></tr></thead>
+        <tbody data-draw="tbl" data-cols="팀,인력사,SV,활동일수,판매,일평균,미판매일,판매점포수,이동,평균활동시간" data-fmts="d,,,,,.2f,,,,.1f"></tbody></table></div><p class="muted">미판매일·이동·활동 시간은 활동 기록이 있는 달만 셉니다.</p></div></details>`);
+
     const q = $('store-q'); if (q) q.addEventListener('input', () => { storeSearch(); dash.render(); });
   }
 
