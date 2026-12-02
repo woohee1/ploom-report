@@ -12,6 +12,9 @@ python scripts/fetch_sheets.py
 - 환경 변수 `PLOOM_SHEET_URL`(앱스 스크립트 웹 앱 주소)과 `PLOOM_SHEET_KEY`로 시트 자료를 받아 `work/data/`에 sales.json, activity.json, sv.json, team_map.json을 만든다. 웹 앱 코드는 `scripts/sheet_api.gs`.
 - 이 스크립트가 오류로 끝나면(환경 변수 없음, 키 불일치, 열 수 다름, 자료 비어 있음) **갱신을 중단**하고 출력된 사유를 그대로 보고한다. 구글 시트 연결 도구로 값을 손으로 옮겨 적지 않는다.
 - 12월부터는 환경 변수 `PLOOM_SALES_TAB`에 새 탭 이름(예: `12월 세일즈 제출`)을 넣어야 한다.
+- 12월부터 통합본·개편본이 새 파일이라 시트 ID도 환경 변수로 준다 (2026-12-02 적용):
+  `PLOOM_SALES_TAB='12월 세일즈 제출'`, `PLOOM_SALES_ID='15vQVc-Q-fHVBXQK4rY6KpIE1FfTT7aPPVaU4xeSI_LY'`, `PLOOM_OPS_ID='1sHWeGxln2V9jcLUX5xZ-iA152Db5av6B4s0AerABHs0'`.
+  11월 자료는 `ref/ops_2026-11/`(activity·sv·team_map + sales.json)에 보관본으로 두어 build.py 가 함께 읽는다. 달이 바뀌면 같은 방법으로 지난달 sales.json 을 `ref/ops_YYYY-MM/` 에 복사하고 `fetch_ops_month.py` 로 운영 자료를 보관한다.
 
 ## 2. 집계
 

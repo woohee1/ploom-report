@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """앱스 스크립트 웹 앱(scripts/sheet_api.gs)에서 시트 자료를 받아 work/data/ JSON 네 개로 저장한다.
-환경 변수: PLOOM_SHEET_URL (…/exec), PLOOM_SHEET_KEY, 선택 PLOOM_SALES_TAB (기본 '11월 세일즈 제출')
+환경 변수: PLOOM_SHEET_URL (…/exec), PLOOM_SHEET_KEY, 선택 PLOOM_SALES_TAB (기본 '11월 세일즈 제출'), PLOOM_SALES_ID / PLOOM_OPS_ID (이번 달 시트 ID, 없으면 웹 앱의 11월 기본값)
 """
 import os, sys, json, urllib.request, urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -10,6 +10,8 @@ if not url or not key:
     sys.exit("환경 변수 PLOOM_SHEET_URL / PLOOM_SHEET_KEY 가 없습니다. 시트를 내려받을 수 없어 중단합니다.")
 q = {"key": key}
 if os.environ.get("PLOOM_SALES_TAB"): q["sales"] = os.environ["PLOOM_SALES_TAB"]
+if os.environ.get("PLOOM_SALES_ID"): q["sales_id"] = os.environ["PLOOM_SALES_ID"]   # 이번 달 통합본 시트 ID (12월부터 별도 파일)
+if os.environ.get("PLOOM_OPS_ID"): q["ops_id"] = os.environ["PLOOM_OPS_ID"]         # 이번 달 개편본 시트 ID
 req = urllib.request.Request(url + "?" + urllib.parse.urlencode(q), headers={"User-Agent": "ploom-report-refresh"})
 raw = urllib.request.urlopen(req, timeout=120).read().decode("utf-8")
 if raw.strip() == "forbidden": sys.exit("웹 앱이 거부했습니다(키 불일치). 중단합니다.")
