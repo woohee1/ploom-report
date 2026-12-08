@@ -27,6 +27,8 @@ jobs:
           PLOOM_SHEET_URL: ${{ secrets.PLOOM_SHEET_URL }}
           PLOOM_SHEET_KEY: ${{ secrets.PLOOM_SHEET_KEY }}
           PLOOM_SALES_TAB: ${{ vars.PLOOM_SALES_TAB }}
+          PLOOM_SALES_ID: ${{ vars.PLOOM_SALES_ID }}
+          PLOOM_OPS_ID: ${{ vars.PLOOM_OPS_ID }}
         run: python scripts/fetch_sheets.py
 
       - name: 집계
