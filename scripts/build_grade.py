@@ -8,13 +8,19 @@ OFFICIAL = os.environ.get("PLOOM_OFFICIAL_STORES", r"C:\Users\VRID\ploom-officia
 MASTER = os.environ.get("PLOOM_STORE_MASTER", r"C:\Users\VRID\Downloads\Ploom_v12_10_FAST_MISSING_SYNC\stores.json")
 YEAR = "2026"; SPLIT = "2026-10-01"   # 검증: 10월 전 자료로 등급 → 10월 이후 성과
 
-j = json.load(open(OFFICIAL, encoding="utf-8")); cols, dic = j["cols"], j["dict"]
+import urllib.request
+if os.path.exists(OFFICIAL): j = json.load(open(OFFICIAL, encoding="utf-8"))
+else: j = json.loads(urllib.request.urlopen(urllib.request.Request("https://ploom-mobile-booth.github.io/data/stores.json", headers={"User-Agent": "ploom-report-refresh"}), timeout=60).read().decode("utf-8"))
+cols, dic = j["cols"], j["dict"]
 rows = [{c: (dic[c][v] if c in dic and v is not None else v) for c, v in zip(cols, a)} for a in j["rows"]]
 rows = [r for r in rows if r["점포코드"] and str(r["일자"]).startswith(YEAR)]
 addr = {}
-try:
+REF_MASTER = os.path.join(ROOT, "ref", "store_master.json")   # 점포코드→주소 보관본 (클라우드용)
+if os.path.exists(MASTER):
     for m in json.load(open(MASTER, encoding="utf-8")): addr[m["k"]] = m.get("a") or ""
-except Exception as e: print("점포 마스터 없음", e)
+    json.dump(addr, open(REF_MASTER, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+elif os.path.exists(REF_MASTER): addr = json.load(open(REF_MASTER, encoding="utf-8"))
+else: print("점포 마스터 없음")
 def region(a):
     p = a.split()
     if len(p) < 2: return None, None

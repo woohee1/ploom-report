@@ -32,3 +32,6 @@
 
 ## 점포 등급 탭 (2026-12-08 추가)
 `py -3 scripts/build_grade.py` 가 공식 사이트 저장소의 `ploom-official/docs/data/stores.json`(보고용 진행 완료 점포, 판매 0 방문 포함, 2026년 주간)과 프로젝트 폴더 `stores.json`(점포 마스터, 주소)을 읽어 `docs/data/store_grade.json`(점포별)·`store_grade_summary.json`(등급 요약·10월 전후 검증·시군구·브랜드·구분)을 만든다. 화면은 `docs/explore5.js`(메뉴 "점포 등급"). 규칙은 스크립트의 grade_of() 한 곳에 있다. 보고용 리포트를 공식 사이트에 반영한 뒤 다시 돌리면 갱신된다.
+
+## 야간 자동 갱신 (2026-12-08)
+깃허브 액션(매일 08:00)이 `fetch_sheets.py`로 야간 전체 관리 시트(`PLOOM_NIGHT_ID` 변수, 탭 야간_전체판매·야간_활동이동로그)도 받아 `build_night.py`·`build_grade.py`까지 돌린다. 웹 앱(`scripts/sheet_api.gs`)에 `night_id` 파라미터가 있어야 하므로 코드를 바꾼 뒤 새 버전으로 배포해야 한다. 지난 달 야간·계획표는 `ref/night/`에 보관본(JSON)으로 두어 클라우드에서도 합쳐진다. 점포 주소 보관본은 `ref/store_master.json`. 달이 바뀌면 저장소 변수 PLOOM_SALES_TAB·PLOOM_SALES_ID·PLOOM_OPS_ID·PLOOM_NIGHT_ID를 새 달 값으로 바꾼다.

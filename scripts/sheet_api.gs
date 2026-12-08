@@ -5,7 +5,8 @@
 //   2) 배포 > 새 배포 > 유형 "웹 앱", 실행 계정 "나", 액세스 권한 "모든 사용자" 로 배포
 //   3) 코드를 바꾼 뒤에는 배포 > 배포 관리 > 연필 > 버전 "새 버전" > 배포 (주소는 그대로 유지됨)
 // 호출:
-//   전체 자료 내려받기:  GET <URL>?key=<KEY>[&sales=12월 세일즈 제출][&ops_id=<다른 운영 시트 ID>][&sales_id=<다른 통합본 ID>]
+//   전체 자료 내려받기:  GET <URL>?key=<KEY>[&sales=12월 세일즈 제출][&ops_id=<다른 운영 시트 ID>][&sales_id=<다른 통합본 ID>][&night_id=<야간 전체 관리 시트 ID>]
+//     night_id 를 주면 그 파일의 '야간_전체판매'(21칸)·'야간_활동이동로그'(22칸) 탭이 night_sales·night_log 로 같이 나감 (2026-12-08)
 //   오늘 현황 집계:      GET <URL>?view=today&key=<ADMIN_KEY 또는 KEY>[&date=2026-11-18]
 
 const SALES_ID = '1AzT7nN44RwiV4Tef_LgmwIFZw4EVVx1vClcVrBMvrEg'; // 통합본
@@ -30,14 +31,22 @@ function doGet(e) {
   const sales = SpreadsheetApp.openById(p.sales_id || SALES_ID);
   const ops = SpreadsheetApp.openById(p.ops_id || OPS_ID);   // ops_id 로 지난달 운영 시트도 읽을 수 있음
   const salesTab = (p.sales || '11월 세일즈 제출');
-  return json({
+  const out = {
     sales_tab: salesTab,
     sales: block(sales.getSheetByName(salesTab), 20),
     activity: block(ops.getSheetByName('활동이동로그'), 22),
     sv: block(ops.getSheetByName('SV개입_기록'), 13),
     team_map: teamMap(ops.getSheetByName('팀배정')),
     fetched_at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')
-  });
+  };
+  if (p.night_id) {   // 야간 전체 관리 파일 (예: Ploom 12월 야간 세일즈)
+    try {
+      const night = SpreadsheetApp.openById(p.night_id);
+      out.night_sales = block(night.getSheetByName('야간_전체판매'), 21);
+      out.night_log = block(night.getSheetByName('야간_활동이동로그'), 22);
+    } catch (err) { out.night_error = String(err); }
+  }
+  return json(out);
 }
 
 function text(s) { return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.TEXT); }

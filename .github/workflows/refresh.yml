@@ -29,6 +29,7 @@ jobs:
           PLOOM_SALES_TAB: ${{ vars.PLOOM_SALES_TAB }}
           PLOOM_SALES_ID: ${{ vars.PLOOM_SALES_ID }}
           PLOOM_OPS_ID: ${{ vars.PLOOM_OPS_ID }}
+          PLOOM_NIGHT_ID: ${{ vars.PLOOM_NIGHT_ID }}
         run: python scripts/fetch_sheets.py
 
       - name: 집계
@@ -37,6 +38,8 @@ jobs:
           python scripts/export.py
           python scripts/export_rows.py
           python scripts/publish.py "$(cat work/data/fetched_at.txt)"
+          python scripts/build_night.py
+          python scripts/build_grade.py
 
       - name: 판매대수 확인 (줄었으면 중단)
         run: |
