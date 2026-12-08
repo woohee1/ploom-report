@@ -9,8 +9,14 @@
 //     night_id 를 주면 그 파일의 '야간_전체판매'(21칸)·'야간_활동이동로그'(22칸) 탭이 night_sales·night_log 로 같이 나감 (2026-12-08)
 //   오늘 현황 집계:      GET <URL>?view=today&key=<ADMIN_KEY 또는 KEY>[&date=2026-11-18]
 
-const SALES_ID = '1AzT7nN44RwiV4Tef_LgmwIFZw4EVVx1vClcVrBMvrEg'; // 통합본
-const OPS_ID = '1TEwtOBraqADTaGB5pbEl4lou2IX00Mmf5g-GK-W6E6I';   // 개편본
+// 달별 시트 주소 (다음 달 파일이 생기면 여기 한 줄씩 추가하고 새 버전으로 배포)
+const MONTH_IDS = {
+  11: { sales: '1AzT7nN44RwiV4Tef_LgmwIFZw4EVVx1vClcVrBMvrEg', ops: '1TEwtOBraqADTaGB5pbEl4lou2IX00Mmf5g-GK-W6E6I' },  // 11월 통합본·개편본
+  12: { sales: '15vQVc-Q-fHVBXQK4rY6KpIE1FfTT7aPPVaU4xeSI_LY', ops: '1sHWeGxln2V9jcLUX5xZ-iA152Db5av6B4s0AerABHs0' },  // 12월 통합본·개편본
+};
+const LATEST = MONTH_IDS[Math.max(...Object.keys(MONTH_IDS).map(Number))];
+const SALES_ID = LATEST.sales; // 통합본 (기본값: 가장 최근 달)
+const OPS_ID = LATEST.ops;     // 개편본
 const TZ = 'Asia/Seoul';
 
 function doGet(e) {
@@ -92,8 +98,9 @@ function todayView(date) {
   const nowHM = Utilities.formatDate(now, TZ, 'HH:mm');
   const month = parseInt(date.slice(5, 7), 10);
 
-  const sales = SpreadsheetApp.openById(SALES_ID);
-  const ops = SpreadsheetApp.openById(OPS_ID);
+  const ids = MONTH_IDS[month] || LATEST;   // 날짜의 달에 맞는 통합본·개편본
+  const sales = SpreadsheetApp.openById(ids.sales);
+  const ops = SpreadsheetApp.openById(ids.ops);
   const sTab = sales.getSheetByName(month + '월 세일즈 제출');
   const sb = sTab ? block(sTab, 20, 1500) : { rows: [] };   // 최근 1,500행만 (하루 최대 300건 안팎이라 며칠치면 충분)
   const ab = block(ops.getSheetByName('활동이동로그'), 22, 2500) || { rows: [] };
