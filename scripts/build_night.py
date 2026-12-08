@@ -24,7 +24,7 @@ def team_no(v):
 
 sales, log = [], []
 for f in sorted(glob.glob(os.path.join(SRC, "*.xlsx"))):
-    if os.path.basename(f).startswith("~$"): continue
+    if os.path.basename(f).startswith("~$") or "Plan" in os.path.basename(f): continue
     L = pd.read_excel(f, "야간_활동이동로그")
     agency = {}   # (월, 팀) → 인력사
     for _, r in L.iterrows():
@@ -106,3 +106,39 @@ def cmp_build():
     json.dump({"months": out, "canni": canni, "night_start": NIGHT_START}, open(os.path.join(DST, "night_cmp.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("night_cmp.json:", {k: v["kpi"][0]["야간점포"] for k, v in out.items()}, "잠식", canni[0]["전"], "→", canni[0]["후"])
 cmp_build()
+
+# ---- 야간 계획표(Visit Plan) 대비 실제: work/night/*Night*Visit Plan*.xlsx 의 'N월 야간 세일즈 스케줄' 탭 ----
+def plan_build():
+    plans = []
+    for f in sorted(glob.glob(os.path.join(SRC, "*Visit Plan*.xlsx"))):
+        if os.path.basename(f).startswith("~$"): continue
+        x = pd.ExcelFile(f); sh = [t for t in x.sheet_names if "스케줄" in t]
+        if not sh: continue
+        plans.append((f, pd.read_excel(f, sh[0])))
+    if not plans: print("계획표 없음"); return
+    log_td = {}; sale_td = {}
+    for r in log: log_td.setdefault((r["일자"], r["팀"]), []).append(r)
+    for r in sales: sale_td.setdefault((r["일자"], r["팀"]), []).append(r)
+    out = []
+    for f, P in plans:
+        for _, r in P.iterrows():
+            d = day(r["날짜"]); t = team_no(r["팀"])
+            if not d or t is None or not s(r["점포코드"]): continue
+            code = s(r["점포코드"]); lg = log_td.get((d, t), []); sl = sale_td.get((d, t), [])
+            st = next((x for x in lg if x["기록구분"] == "활동시작"), None) or (lg[0] if lg else None)
+            visited = any(x["점포코드"] == code for x in lg) or any(x["점포코드"] == code for x in sl)
+            out.append({"일자": d, "팀": t, "지점": s(r["지점"]).upper() or None, "영업사원": s(r["영업사원"]) or None, "신규기존": s(r["구분"]) or None, "구분": s(r["점포/흡연구역"]) or None,
+                        "점포코드": code, "브랜드": s(r["점포 타입"]) or None, "점포명": s(r["점포명"]) or None, "시군구": s(r["CTY_RGN_NM"]) or None, "권역": s(r["Expansion_Region"]) or None,
+                        "활동기록": 1 if lg else 0, "시작점포코드": st["점포코드"] if st else None, "시작점포명": st["점포명"] if st else None, "계획시작": 1 if (st and st["점포코드"] == code) else 0, "계획방문": 1 if visited else 0,
+                        "계획판매": sum(x["수량"] for x in sl if x["점포코드"] == code), "팀판매": sum(x["수량"] for x in sl), "이동": sum(1 for x in lg if x["기록구분"] == "점포이동"),
+                        "인력사": (lg[0]["인력사"] if lg else (sl[0]["인력사"] if sl else None))})
+        print(os.path.basename(f), "계획", len(P))
+    month_codes = {}
+    for r in out: month_codes.setdefault(r["일자"][:7], set()).add(r["점포코드"])
+    for r in out: r["리스트내시작"] = 1 if (r["시작점포코드"] and r["시작점포코드"] in month_codes[r["일자"][:7]]) else 0
+    out.sort(key=lambda r: (r["일자"], r["팀"]))
+    json.dump({"rows": out}, open(os.path.join(DST, "night_plan.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    last = max(r["일자"] for r in sales) if sales else None
+    done = [r for r in out if last and r["일자"] <= last]
+    print("night_plan.json", len(out), "팀·일 / 지난 것", len(done), "활동기록", sum(r["활동기록"] for r in done), "계획시작", sum(r["계획시작"] for r in done), "계획방문", sum(r["계획방문"] for r in done), "계획판매", sum(r["계획판매"] for r in done), "팀판매", sum(r["팀판매"] for r in done))
+plan_build()

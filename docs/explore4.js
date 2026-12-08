@@ -8,7 +8,7 @@
   const pct = (a, b) => b ? r1(a / b * 100) : null;
   const rate = (g, f) => { const h = g.filter(r => f(r) != null); return h.length ? r1(h.filter(r => f(r) === 1).length / h.length * 100) : null; };
   const AG = ['토마스', '비욘드'];
-  let S = [], L = [], CMP = null;
+  let S = [], L = [], CMP = null, PL = [];
   const F = { month: '', agency: '' };
 
   function build() {
@@ -54,6 +54,33 @@
         <div class="card"><h3>활동했지만 판매 0인 팀·일</h3>
           <div class="tw"><table data-source="x_n_zero"><thead><tr><th data-field="일자">일자</th><th data-field="인력사">인력사</th><th class="n" data-field="팀">팀</th><th data-field="에이전트">에이전트</th><th data-field="시작점포">시작 점포</th><th class="n" data-field="이동">이동</th><th data-field="시작">시작</th><th data-field="종료">종료</th></tr></thead>
           <tbody data-draw="tbl" data-cols="일자,인력사,팀,에이전트,시작점포,이동,시작,종료" data-fmts=",,d,,,,,"></tbody></table></div><p class="muted">최근 순 60건까지.</p></div>
+      </div>
+      <h2>계획표 대비 실제 <small class="muted">야간 방문 계획표(Visit Plan)의 팀·날짜별 계획 점포와 활동 기록·판매를 맞춘 것 · 인력사 선택 적용</small></h2>
+      <div class="kpis">
+        <div class="kpi"><div class="k">계획 점포에서 시작한 팀·일</div><div class="v"><span data-draw="num" data-source="x_n_plan_kpi" data-field="준수율" data-row="0" data-fmt=".0f">—</span><span class="u">%</span></div><div class="s">활동 기록 있는 <span data-draw="num" data-source="x_n_plan_kpi" data-field="활동" data-row="0">—</span>팀·일 중 <span data-draw="num" data-source="x_n_plan_kpi" data-field="준수" data-row="0">—</span> · 계획표 안 다른 점포 <span data-draw="num" data-source="x_n_plan_kpi" data-field="리스트내" data-row="0">—</span> · 계획표 밖 <span data-draw="num" data-source="x_n_plan_kpi" data-field="밖" data-row="0">—</span></div><div class="ic p"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"/><circle cx="12" cy="12" r="9"/></svg></div></div>
+        <div class="kpi"><div class="k">계획 점포에서 난 판매</div><div class="v"><span data-draw="num" data-source="x_n_plan_kpi" data-field="계획판매비중" data-row="0" data-fmt=".0f">—</span><span class="u">%</span></div><div class="s">계획 점포 <span data-draw="num" data-source="x_n_plan_kpi" data-field="계획판매" data-row="0">—</span>대 / 전체 <span data-draw="num" data-source="x_n_plan_kpi" data-field="팀판매" data-row="0">—</span>대</div><div class="ic o"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></div></div>
+        <div class="kpi"><div class="k">계획대로 시작한 팀·일당 판매</div><div class="v"><span data-draw="num" data-source="x_n_plan_kpi" data-field="준수팀일당" data-row="0" data-fmt=".2f">—</span><span class="u">대</span></div><div class="s">계획과 다른 점포에서 시작 <span data-draw="num" data-source="x_n_plan_kpi" data-field="미준수팀일당" data-row="0" data-fmt=".2f">—</span>대</div><div class="ic g"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 4 7-8"/></svg></div></div>
+        <div class="kpi"><div class="k">계획 점포 중 판매 0인 곳</div><div class="v"><span data-draw="num" data-source="x_n_plan_kpi" data-field="계획점포0" data-row="0">—</span><span class="u">곳</span></div><div class="s">계획 점포 <span data-draw="num" data-source="x_n_plan_kpi" data-field="계획점포" data-row="0">—</span>곳 중 · 실제로 간 점포 <span data-draw="num" data-source="x_n_plan_kpi" data-field="계획점포방문" data-row="0">—</span>곳</div><div class="ic r"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12"/></svg></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>지점(영업 지점)별 계획 준수와 성과</h3>
+          <div class="tw"><table data-source="x_n_plan_branch"><thead><tr><th data-field="지점">지점</th><th class="n" data-field="계획">계획 팀·일</th><th class="n" data-field="활동">활동</th><th class="n" data-field="준수">계획대로 시작</th><th class="n" data-field="준수율">준수 %</th><th class="n" data-field="계획판매">계획 점포 판매</th><th class="n" data-field="팀판매">전체 판매</th><th class="n" data-field="팀일당">활동 팀·일당</th></tr></thead>
+          <tbody data-draw="tbl" data-cols="지점,계획,활동,준수,준수율,계획판매,팀판매,팀일당" data-fmts=",,,,.0f,,,.2f"></tbody></table></div>
+          <p class="muted">지점은 계획표의 영업 지점(인천·동서울·남서울·수원)입니다. 준수율이 낮은데 판매가 높으면 현장이 계획표보다 점포를 더 잘 안다는 뜻입니다.</p></div>
+        <div class="card"><h3>영업사원별 계획 점포 성과</h3>
+          <div class="tw"><table data-source="x_n_plan_rep"><thead><tr><th data-field="영업사원">영업사원</th><th data-field="지점">지점</th><th class="n" data-field="계획">계획 팀·일</th><th class="n" data-field="점포수">계획 점포</th><th class="n" data-field="준수">계획대로 시작</th><th class="n" data-field="계획판매">계획 점포 판매</th><th class="n" data-field="계획점포당">계획 팀·일당</th><th class="n" data-field="판매0점포">판매 0 점포</th></tr></thead>
+          <tbody data-draw="tbl" data-cols="영업사원,지점,계획,점포수,준수,계획판매,계획점포당,판매0점포" data-fmts=",,,,,,.2f,"></tbody></table></div>
+          <p class="muted">영업사원이 고른 계획 점포에서 실제로 얼마나 팔렸는지. 계획 팀·일당은 계획 점포 판매를 계획 팀·일 수로 나눈 값입니다.</p></div>
+      </div>
+      <div class="grid2" style="margin-top:var(--cds-gap-md)">
+        <div class="card"><h3>신규·기존 점포별</h3>
+          <div class="tw"><table data-source="x_n_plan_newold"><thead><tr><th data-field="구분">구분</th><th class="n" data-field="계획">계획 팀·일</th><th class="n" data-field="준수">계획대로 시작</th><th class="n" data-field="준수율">준수 %</th><th class="n" data-field="계획판매">계획 점포 판매</th><th class="n" data-field="계획점포당">계획 팀·일당</th></tr></thead>
+          <tbody data-draw="tbl" data-cols="구분,계획,준수,준수율,계획판매,계획점포당" data-fmts=",,,.0f,,.2f"></tbody></table></div></div>
+        <div class="card"><h3>계획 점포별 결과 <small class="muted">계획 횟수 많은 순</small></h3>
+          <div class="toolbar"><input type="search" id="nt-plan-q" placeholder="점포명, 시군구, 영업사원으로 찾기" style="max-width:320px"><span class="muted" id="nt-plan-count"></span></div>
+          <div class="tw"><table data-source="x_n_plan_store"><thead><tr><th data-field="점포명">점포</th><th data-field="브랜드">브랜드</th><th data-field="구분">구분</th><th data-field="시군구">시군구</th><th data-field="영업사원">영업사원</th><th class="n" data-field="계획">계획</th><th class="n" data-field="방문">실제 방문</th><th class="n" data-field="계획판매">판매</th><th class="n" data-field="방문당">방문당</th></tr></thead>
+          <tbody data-draw="tbl" data-cols="점포명,브랜드,구분,시군구,영업사원,계획,방문,계획판매,방문당" data-fmts=",,,,,,,,.2f"></tbody></table></div>
+          <p class="muted">처음에는 60곳, 검색하면 전부. 판매는 계획된 팀이 그 점포에서 판 수량입니다.</p></div>
       </div>
       <h2>점포·이동</h2>
       <div class="grid2">
@@ -146,9 +173,35 @@
     dash.set('x_n_reason', [...reason.entries()].map(([k, v]) => ({ 사유: k, 건수: v })).sort((a, b) => b.건수 - a.건수));
     dash.set('x_n_gender', share(r => r.성별)); dash.set('x_n_age', share(r => r.연령대).sort((a, b) => a.항목.localeCompare(b.항목))); dash.set('x_n_product', share(r => r.사용제품).slice(0, 8)); dash.set('x_n_color', share(r => r.색상));
     const note = $('nt-note'); if (note) note.textContent = R.length + '건 · 활동 기록 ' + G.length + '건';
+    planCompute(R, G);
     if (CMP) { const c = CMP.months[F.month || 'all'] || CMP.months.all; dash.set('x_n_cmp_kpi', c.kpi); dash.set('x_n_cmp_band', c.band); dash.set('x_n_cmp_canni', CMP.canni); CMPS = c.stores; cmpSearch(); }
   }
 
+  let PLS = [];
+  function planCompute(R, G) {
+    const last = S.length ? S.map(r => r.일자).sort().pop() : null;
+    const P = PL.filter(r => (!F.month || r.일자.slice(0, 7) === F.month) && (!F.agency || r.인력사 === F.agency) && (!last || r.일자 <= last));
+    const act = P.filter(r => r.활동기록), on = act.filter(r => r.계획시작), off = act.filter(r => !r.계획시작);
+    const stores = group(P, r => r.점포코드);
+    const visited = [...stores.values()].filter(g => g.some(r => r.계획방문)).length, zero = [...stores.values()].filter(g => !sum(g, r => r.계획판매)).length;
+    dash.set('x_n_plan_kpi', [{ 활동: act.length, 준수: on.length, 준수율: pct(on.length, act.length), 리스트내: off.filter(r => r.리스트내시작).length, 밖: off.filter(r => !r.리스트내시작).length,
+      계획판매: sum(P, r => r.계획판매), 팀판매: sum(P, r => r.팀판매), 계획판매비중: pct(sum(P, r => r.계획판매), sum(P, r => r.팀판매)),
+      준수팀일당: on.length ? r2(sum(on, r => r.팀판매) / on.length) : null, 미준수팀일당: off.length ? r2(sum(off, r => r.팀판매) / off.length) : null, 계획점포: stores.size, 계획점포방문: visited, 계획점포0: zero }]);
+    const agg = (keyf, label) => [...group(P, keyf).entries()].map(([k, g]) => { const a = g.filter(r => r.활동기록), o = a.filter(r => r.계획시작); const st = group(g, r => r.점포코드);
+      return { [label]: k, 지점: g[0].지점, 계획: g.length, 활동: a.length, 준수: o.length, 준수율: pct(o.length, a.length), 계획판매: sum(g, r => r.계획판매), 팀판매: sum(g, r => r.팀판매), 팀일당: a.length ? r2(sum(a, r => r.팀판매) / a.length) : null,
+        점포수: st.size, 계획점포당: r2(sum(g, r => r.계획판매) / g.length), 판매0점포: [...st.values()].filter(x => !sum(x, r => r.계획판매)).length }; });
+    dash.set('x_n_plan_branch', agg(r => r.지점, '지점').sort((a, b) => b.팀판매 - a.팀판매));
+    dash.set('x_n_plan_rep', agg(r => r.영업사원, '영업사원').sort((a, b) => b.계획판매 - a.계획판매));
+    dash.set('x_n_plan_newold', agg(r => r.신규기존 || '미기재', '구분'));
+    PLS = [...stores.values()].map(g => ({ 점포명: g[0].점포명, 브랜드: g[0].브랜드, 구분: g[0].구분, 시군구: g[0].시군구, 영업사원: [...new Set(g.map(r => r.영업사원))].join(' · '), 계획: g.length, 방문: g.filter(r => r.계획방문).length, 계획판매: sum(g, r => r.계획판매), 방문당: g.filter(r => r.계획방문).length ? r2(sum(g, r => r.계획판매) / g.filter(r => r.계획방문).length) : null }))
+      .sort((a, b) => b.계획 - a.계획 || b.계획판매 - a.계획판매);
+    planSearch();
+  }
+  function planSearch() {
+    const q = ($('nt-plan-q') ? $('nt-plan-q').value : '').trim().toLowerCase();
+    const list = q ? PLS.filter(o => [o.점포명, o.시군구, o.영업사원, o.브랜드].some(v => v && String(v).toLowerCase().includes(q))) : PLS.slice(0, 60);
+    dash.set('x_n_plan_store', list); const c = $('nt-plan-count'); if (c) c.textContent = (q ? list.length + '곳' : '계획 점포 ' + PLS.length + '곳 중 60곳');
+  }
   let CMPS = [];
   function cmpSearch() {
     const q = ($('nt-cmp-q') ? $('nt-cmp-q').value : '').trim().toLowerCase();
@@ -161,6 +214,8 @@
     const decode = j => j.rows || j;
     try { [S, L] = await Promise.all(['night_sales', 'night_log'].map(async n => decode(await (await fetch('data/' + n + '.json?v=' + Date.now())).json()))); } catch (e) { console.error('야간 자료', e); }
     try { CMP = await (await fetch('data/night_cmp.json?v=' + Date.now())).json(); } catch (e) { console.warn('야간 비교 자료 없음', e); }
+    try { PL = (await (await fetch('data/night_plan.json?v=' + Date.now())).json()).rows; } catch (e) { console.warn('야간 계획표 없음', e); }
+    $('nt-plan-q').addEventListener('input', () => { planSearch(); dash.render(); });
     $('nt-cmp-q').addEventListener('input', () => { cmpSearch(); dash.render(); });
     const months = [...new Set(S.map(r => r.일자.slice(0, 7)))].sort(); const sel = $('nt-month');
     months.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = parseInt(m.slice(5, 7)) + '월'; sel.appendChild(o); });
