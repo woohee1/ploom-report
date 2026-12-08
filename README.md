@@ -29,3 +29,6 @@
 
 ## 야간 활동 탭 (2026-12-08 추가)
 야간 세일즈 전체 관리 파일(`Ploom N월 야간 세일즈.xlsx`, 탭 야간_전체판매·야간_활동이동로그)을 `work/night/`에 넣고 `py -3 scripts/build_night.py`를 돌리면 `docs/data/night_sales.json`·`night_log.json`이 만들어진다. 화면은 `docs/explore4.js`(메뉴 "야간 활동", 달·인력사 선택)에서 바로 집계한다. 같은 스크립트가 공식 사이트 저장소의 `ploom-official/docs/data/stores.json`(보고용 진행 완료 점포, 환경 변수 PLOOM_OFFICIAL_STORES로 바꿀 수 있음)을 읽어 주간·야간 같은 점포 비교 `night_cmp.json`도 만든다. 갱신 때는 같은 이름 파일을 덮어쓰고 다시 돌린 뒤 커밋·푸시.
+
+## 점포 등급 탭 (2026-12-08 추가)
+`py -3 scripts/build_grade.py` 가 공식 사이트 저장소의 `ploom-official/docs/data/stores.json`(보고용 진행 완료 점포, 판매 0 방문 포함, 2026년 주간)과 프로젝트 폴더 `stores.json`(점포 마스터, 주소)을 읽어 `docs/data/store_grade.json`(점포별)·`store_grade_summary.json`(등급 요약·10월 전후 검증·시군구·브랜드·구분)을 만든다. 화면은 `docs/explore5.js`(메뉴 "점포 등급"). 규칙은 스크립트의 grade_of() 한 곳에 있다. 보고용 리포트를 공식 사이트에 반영한 뒤 다시 돌리면 갱신된다.
