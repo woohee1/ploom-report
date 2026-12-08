@@ -55,3 +55,54 @@ json.dump({"rows": sales}, open(os.path.join(DST, "night_sales.json"), "w", enco
 json.dump({"rows": log}, open(os.path.join(DST, "night_log.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 months = sorted({r["일자"][:7] for r in sales})
 print("night_sales.json", len(sales), "건", sum(r["수량"] for r in sales), "대 /", "night_log.json", len(log), "건 /", months, "인력사 없음", sum(1 for r in sales if not r["인력사"]))
+
+# ---- 주간·야간 같은 점포 비교 (보고용 리포트의 진행 완료 점포 자료 = ploom-official docs/data/stores.json, 판매 0 방문 포함) ----
+OFFICIAL = os.environ.get("PLOOM_OFFICIAL_STORES", r"C:\Users\VRID\ploom-official\docs\data\stores.json")
+NIGHT_START = "2026-11-16"   # 잠식 검사 기준: 야간 시작일 (전 10/1~, 후 11/16~)
+def cmp_build():
+    if not os.path.exists(OFFICIAL): print("stores.json 없음, 비교 생략"); return
+    j = json.load(open(OFFICIAL, encoding="utf-8")); cols, dic = j["cols"], j["dict"]
+    rows = [{c: (dic[c][v] if c in dic and v is not None else v) for c, v in zip(cols, a)} for a in j["rows"]]
+    rows = [r for r in rows if r["점포코드"] and str(r["일자"]) >= "2026-09-01"]
+    night_all = [r for r in rows if r["시간대"] == "야간"]; day_all = [r for r in rows if r["시간대"] != "야간"]
+    avg = lambda rs: round(sum(r["판매"] for r in rs) / len(rs), 2) if rs else None
+    zero = lambda rs: round(sum(1 for r in rs if r["판매"] == 0) / len(rs) * 100, 1) if rs else None
+    D = {}; [D.setdefault(r["점포코드"], []).append(r) for r in day_all]
+    first = {}
+    for r in sorted(night_all, key=lambda r: str(r["일자"])): first.setdefault(r["점포코드"], str(r["일자"]))
+    # 잠식 검사 (달 필터와 무관)
+    pre, post = {}, {}
+    for r in day_all:
+        c = r["점포코드"]
+        if c in first and str(r["일자"]) >= "2026-10-01": (pre if str(r["일자"]) < first[c] else post).setdefault(c, []).append(r["판매"])
+    paired = [c for c in first if c in pre and c in post]
+    ctrl = [r for r in day_all if r["점포코드"] not in first and str(r["일자"]) >= "2026-10-01"]
+    c1 = [r["판매"] for r in ctrl if str(r["일자"]) < NIGHT_START]; c2 = [r["판매"] for r in ctrl if str(r["일자"]) >= NIGHT_START]
+    m = lambda v: round(sum(v) / len(v), 2) if v else None
+    pa = [x for c in paired for x in pre[c]]; po = [x for c in paired for x in post[c]]
+    canni = [{"구분": "야간을 돌린 점포", "점포수": len(paired), "전점포일": len(pa), "전": m(pa), "후점포일": len(po), "후": m(po), "변화": round((m(po) - m(pa)) / m(pa) * 100, 1) if pa and po else None},
+             {"구분": "야간을 안 간 점포", "점포수": len({r["점포코드"] for r in ctrl}), "전점포일": len(c1), "전": m(c1), "후점포일": len(c2), "후": m(c2), "변화": round((m(c2) - m(c1)) / m(c1) * 100, 1) if c1 and c2 else None}]
+    out = {}
+    for key in ["all"] + sorted({str(r["일자"])[:7] for r in night_all}):
+        nn = night_all if key == "all" else [r for r in night_all if str(r["일자"]).startswith(key)]
+        N = {}; [N.setdefault(r["점포코드"], []).append(r) for r in nn]
+        both = [c for c in N if c in D]
+        dn = [r for c in both for r in D[c] if str(r["일자"]) >= "2026-11-01"]; nb = [r for c in both for r in N[c]]
+        kpi = {"야간점포": len(N), "겹침": len(both), "겹침비율": round(len(both) / len(N) * 100, 1) if N else None, "주간점포일": len(dn), "주간평균": avg(dn), "주간0비율": zero(dn),
+               "야간점포일": len(nb), "야간평균": avg(nb), "야간0비율": zero(nb), "비율": round(avg(nb) / avg(dn) * 100, 1) if dn and nb and avg(dn) else None}
+        dav = {c: avg(v) for c, v in D.items() if len(v) >= 3}
+        band = []
+        for name, lo, hi in [("주간 3대 이상", 3, 99), ("주간 1.5~3대", 1.5, 3), ("주간 1.5대 미만", 0, 1.5)]:
+            cs = [c for c in N if c in dav and lo <= dav[c] < hi]; v = [r for c in cs for r in N[c]]
+            band.append({"구간": name, "점포수": len(cs), "주간평균": m([dav[c] for c in cs]), "야간점포일": len(v), "야간평균": avg(v), "야간0비율": zero(v)})
+        band.append({"구간": "주간 방문 3일 미만·없음", "점포수": len([c for c in N if c not in dav]), "주간평균": None, "야간점포일": len([r for c in N if c not in dav for r in N[c]]), "야간평균": avg([r for c in N if c not in dav for r in N[c]]), "야간0비율": zero([r for c in N if c not in dav for r in N[c]])})
+        stores = []
+        for c, v in N.items():
+            dd = D.get(c, []); f = v[0]
+            stores.append({"점포코드": c, "점포명": f["점포명"], "브랜드": f["브랜드"], "구분": f["구분"], "야간판매": sum(r["판매"] for r in v), "야간일수": len(v), "야간일당": avg(v),
+                           "주간판매": sum(r["판매"] for r in dd), "주간일수": len(dd), "주간일당": avg(dd), "차이": round(avg(v) - avg(dd), 2) if dd else None})
+        stores.sort(key=lambda s: (-s["야간판매"], -(s["주간판매"])))
+        out[key] = {"kpi": [kpi], "band": band, "stores": stores}
+    json.dump({"months": out, "canni": canni, "night_start": NIGHT_START}, open(os.path.join(DST, "night_cmp.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print("night_cmp.json:", {k: v["kpi"][0]["야간점포"] for k, v in out.items()}, "잠식", canni[0]["전"], "→", canni[0]["후"])
+cmp_build()

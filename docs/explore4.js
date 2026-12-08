@@ -8,7 +8,7 @@
   const pct = (a, b) => b ? r1(a / b * 100) : null;
   const rate = (g, f) => { const h = g.filter(r => f(r) != null); return h.length ? r1(h.filter(r => f(r) === 1).length / h.length * 100) : null; };
   const AG = ['토마스', '비욘드'];
-  let S = [], L = [];
+  let S = [], L = [], CMP = null;
   const F = { month: '', agency: '' };
 
   function build() {
@@ -65,6 +65,27 @@
           <tbody data-draw="tbl" data-cols="항목,판매,비중" data-fmts=",,.1f"></tbody></table></div>
           <h3 style="margin-top:var(--cds-gap-md)">점포 이동 사유</h3><div class="chart sm" data-draw="hbar" data-source="x_n_reason" data-label="사유" data-value="건수" data-empty="이동 기록 없음"></div></div>
       </div>
+      <h2>주간과 같은 점포 비교 <small class="muted">보고용 리포트의 진행 완료 점포 자료(판매 0 방문 포함) 기준 · 인력사 선택은 적용되지 않습니다</small></h2>
+      <div class="kpis">
+        <div class="kpi"><div class="k">야간 점포 중 주간에도 간 곳</div><div class="v"><span data-draw="num" data-source="x_n_cmp_kpi" data-field="겹침" data-row="0">—</span><span class="u">곳</span></div><div class="s">야간 점포 <span data-draw="num" data-source="x_n_cmp_kpi" data-field="야간점포" data-row="0">—</span>곳 중 <span data-draw="num" data-source="x_n_cmp_kpi" data-field="겹침비율" data-row="0" data-fmt=".0f">—</span>%</div><div class="ic p"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12"/></svg></div></div>
+        <div class="kpi"><div class="k">같은 점포 · 주간 점포·일당</div><div class="v"><span data-draw="num" data-source="x_n_cmp_kpi" data-field="주간평균" data-row="0" data-fmt=".2f">—</span><span class="u">대</span></div><div class="s">11월부터 주간 <span data-draw="num" data-source="x_n_cmp_kpi" data-field="주간점포일" data-row="0">—</span>점포·일 · 판매 0 <span data-draw="num" data-source="x_n_cmp_kpi" data-field="주간0비율" data-row="0" data-fmt=".0f">—</span>%</div><div class="ic o"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div></div>
+        <div class="kpi"><div class="k">같은 점포 · 야간 점포·일당</div><div class="v"><span data-draw="num" data-source="x_n_cmp_kpi" data-field="야간평균" data-row="0" data-fmt=".2f">—</span><span class="u">대</span></div><div class="s">야간 <span data-draw="num" data-source="x_n_cmp_kpi" data-field="야간점포일" data-row="0">—</span>점포·일 · 판매 0 <span data-draw="num" data-source="x_n_cmp_kpi" data-field="야간0비율" data-row="0" data-fmt=".0f">—</span>% · 주간의 <span data-draw="num" data-source="x_n_cmp_kpi" data-field="비율" data-row="0" data-fmt=".0f">—</span>%</div><div class="ic g"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>그 점포의 주간 실적별 야간 성과</h3>
+          <div class="tw"><table data-source="x_n_cmp_band"><thead><tr><th data-field="구간">주간 점포·일당 구간</th><th class="n" data-field="점포수">점포</th><th class="n" data-field="주간평균">주간 평균</th><th class="n" data-field="야간점포일">야간 점포·일</th><th class="n" data-field="야간평균">야간 점포·일당</th><th class="n" data-field="야간0비율">야간 판매 0 %</th></tr></thead>
+          <tbody data-draw="tbl" data-cols="구간,점포수,주간평균,야간점포일,야간평균,야간0비율" data-fmts=",,.2f,,.2f,.0f"></tbody></table></div>
+          <p class="muted">주간 실적은 9월 이후 주간 방문 3일 이상인 점포만 구간을 매겼습니다. 주간에 못 파는 점포에서 야간이 더 팔리면, 야간 점포는 주간 실적으로 고르면 안 된다는 뜻입니다.</p></div>
+        <div class="card"><h3>야간이 주간을 잠식하나 <small class="muted">달 선택과 무관</small></h3>
+          <div class="tw"><table data-source="x_n_cmp_canni"><thead><tr><th data-field="구분">구분</th><th class="n" data-field="점포수">점포</th><th class="n" data-field="전">야간 시작 전 주간 점포·일당</th><th class="n" data-field="후">시작 후</th><th class="n" data-field="변화">변화 %</th></tr></thead>
+          <tbody data-draw="tbl" data-cols="구분,점포수,전,후,변화" data-fmts=",,.2f,.2f,+.1f"></tbody></table></div>
+          <p class="muted" id="nt-canni-note">야간을 돌린 점포는 그 점포의 첫 야간 방문일 전(10/1부터)과 후의 주간 점포·일당을 비교하고, 야간을 안 간 점포는 11/16 전후로 나눠 같은 기간의 흐름(대조군)을 봅니다. 두 변화의 차이만큼이 잠식 신호입니다.</p></div>
+      </div>
+      <div class="card" style="margin-top:var(--cds-gap-md)"><h3>점포별 야간·주간 <small class="muted">야간 판매 순 · 머리글을 누르면 정렬</small></h3>
+        <div class="toolbar"><input type="search" id="nt-cmp-q" placeholder="점포명, 브랜드, 코드로 찾기" style="max-width:360px"><span class="muted" id="nt-cmp-count"></span></div>
+        <div class="tw"><table data-source="x_n_cmp_store"><thead><tr><th data-field="점포명">점포</th><th data-field="브랜드">브랜드</th><th data-field="구분">구분</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="야간일수">야간 일수</th><th class="n" data-field="야간일당">야간 일당</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="주간일수">주간 일수</th><th class="n" data-field="주간일당">주간 일당</th><th class="n" data-field="차이">야간−주간</th></tr></thead>
+        <tbody data-draw="tbl" data-cols="점포명,브랜드,구분,야간판매,야간일수,야간일당,주간판매,주간일수,주간일당,차이" data-fmts=",,,,,.2f,,,.2f,+.2f"></tbody></table></div>
+        <p class="muted">주간은 9월 이후 전체 주간 방문 기준. 처음에는 60곳, 검색하면 전부 나옵니다.</p></div>
       <h2>고객</h2>
       <div class="grid2">
         <div class="card"><h3>성별</h3><div class="donut" data-draw="donut" data-source="x_n_gender" data-label="항목" data-value="판매"></div></div>
@@ -125,12 +146,22 @@
     dash.set('x_n_reason', [...reason.entries()].map(([k, v]) => ({ 사유: k, 건수: v })).sort((a, b) => b.건수 - a.건수));
     dash.set('x_n_gender', share(r => r.성별)); dash.set('x_n_age', share(r => r.연령대).sort((a, b) => a.항목.localeCompare(b.항목))); dash.set('x_n_product', share(r => r.사용제품).slice(0, 8)); dash.set('x_n_color', share(r => r.색상));
     const note = $('nt-note'); if (note) note.textContent = R.length + '건 · 활동 기록 ' + G.length + '건';
+    if (CMP) { const c = CMP.months[F.month || 'all'] || CMP.months.all; dash.set('x_n_cmp_kpi', c.kpi); dash.set('x_n_cmp_band', c.band); dash.set('x_n_cmp_canni', CMP.canni); CMPS = c.stores; cmpSearch(); }
   }
 
+  let CMPS = [];
+  function cmpSearch() {
+    const q = ($('nt-cmp-q') ? $('nt-cmp-q').value : '').trim().toLowerCase();
+    const list = q ? CMPS.filter(o => [o.점포명, o.브랜드, o.점포코드].some(v => v && String(v).toLowerCase().includes(q))) : CMPS.slice(0, 60);
+    dash.set('x_n_cmp_store', list);
+    const cnt = $('nt-cmp-count'); if (cnt) cnt.textContent = (q ? list.length + '곳' : '야간 점포 ' + CMPS.length + '곳 중 60곳');
+  }
   async function init() {
     build();
     const decode = j => j.rows || j;
     try { [S, L] = await Promise.all(['night_sales', 'night_log'].map(async n => decode(await (await fetch('data/' + n + '.json?v=' + Date.now())).json()))); } catch (e) { console.error('야간 자료', e); }
+    try { CMP = await (await fetch('data/night_cmp.json?v=' + Date.now())).json(); } catch (e) { console.warn('야간 비교 자료 없음', e); }
+    $('nt-cmp-q').addEventListener('input', () => { cmpSearch(); dash.render(); });
     const months = [...new Set(S.map(r => r.일자.slice(0, 7)))].sort(); const sel = $('nt-month');
     months.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = parseInt(m.slice(5, 7)) + '월'; sel.appendChild(o); });
     if (months.length) { F.month = months[months.length - 1]; sel.value = F.month; }
