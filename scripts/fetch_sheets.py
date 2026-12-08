@@ -19,7 +19,12 @@ if raw.strip() == "forbidden": sys.exit("웹 앱이 거부했습니다(키 불�
 j = json.loads(raw)
 for name, cols in [("sales", 20), ("activity", 22), ("sv", 13)]:
     b = j.get(name)
-    if not b or not b.get("rows"): sys.exit(f"{name} 자료가 비어 있습니다(탭 '{j.get('sales_tab') if name=='sales' else name}' 확인). 중단합니다.")
+    if not b or not b.get("rows"):
+        if name == "sv":   # SV 개입 기록은 집계에 쓰지 않으므로 비어 있어도 계속 (12/9 탭이 비워져 중단된 적 있음)
+            print("sv 자료가 비어 있습니다(탭 'SV개입_기록' 확인). 빈 자료로 계속합니다.")
+            json.dump({"header": (b or {}).get("header", []), "rows": []}, open(os.path.join(D, "sv.json"), "w", encoding="utf-8"), ensure_ascii=False)
+            continue
+        sys.exit(f"{name} 자료가 비어 있습니다(탭 '{j.get('sales_tab') if name=='sales' else name}' 확인). 중단합니다.")
     if len(b["header"]) != cols: sys.exit(f"{name} 열 수가 {len(b['header'])}칸입니다(기대 {cols}). 시트 구조가 바뀌었으니 중단합니다.")
     json.dump({"header": b["header"], "rows": b["rows"]}, open(os.path.join(D, name + ".json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(name, len(b["rows"]), "행")
