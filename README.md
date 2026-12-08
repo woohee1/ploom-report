@@ -35,3 +35,6 @@
 
 ## 야간 자동 갱신 (2026-12-08)
 깃허브 액션(매일 08:00)이 `fetch_sheets.py`로 야간 전체 관리 시트(`PLOOM_NIGHT_ID` 변수, 탭 야간_전체판매·야간_활동이동로그)도 받아 `build_night.py`·`build_grade.py`까지 돌린다. 웹 앱(`scripts/sheet_api.gs`)에 `night_id` 파라미터가 있어야 하므로 코드를 바꾼 뒤 새 버전으로 배포해야 한다. 지난 달 야간·계획표는 `ref/night/`에 보관본(JSON)으로 두어 클라우드에서도 합쳐진다. 점포 주소 보관본은 `ref/store_master.json`. 달이 바뀌면 저장소 변수 PLOOM_SALES_TAB·PLOOM_SALES_ID·PLOOM_OPS_ID·PLOOM_NIGHT_ID를 새 달 값으로 바꾼다.
+
+### 내년 설계 (시군구 조합 · 에이전트 생애 곡선)
+`py -3 scripts/build_plan.py` 가 `docs/data/plan_region.json`(시군구별 등급 분포·점포일당·A·B 점포 일당·10월 이후 일당·팀일당·하루 팀 수·야간 일당)과 `plan_agent.json`(에이전트별 활동일·판매·첫 10일/이후 일당·상태, 활동일 차수별 곡선, 활동일수 분포, 월별 신규 비중, 인력사별 유지율, 이탈 신호)을 만든다. 화면은 `docs/explore6.js`(메뉴 "내년 설계"): 팀 수·팀당 A·B 점포 수·기준을 바꾸면 시군구 조합을 그 자리에서 다시 고른다. 에이전트 활동일은 "판매가 1건 이상 있던 날"(폼즈 자료엔 판매 0인 날의 에이전트가 없음). 달별 에이전트·일 보관본은 `ref/agent_days/<달>.json`이며, 폼즈 통합표(`work/data/out/long_sales_enriched.csv`)가 있으면 시트 집계 달 이전을, 웹 앱 원자료(`ref/ops_<달>/sales.json`, `work/data/sales.json`)가 있으면 그 달을 다시 만든다. 액션에서도 돌아간다.

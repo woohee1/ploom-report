@@ -40,6 +40,7 @@ jobs:
           python scripts/publish.py "$(cat work/data/fetched_at.txt)"
           python scripts/build_night.py
           python scripts/build_grade.py
+          python scripts/build_plan.py
 
       - name: 판매대수 확인 (줄었으면 중단)
         run: |
