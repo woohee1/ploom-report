@@ -25,6 +25,11 @@
 .pl .rv-decide .card p{margin:0;font-size:var(--cds-font-size-caption);line-height:1.5}
 .pl .rv-decide .card .q{font-weight:600;font-size:var(--cds-font-size-body);margin-bottom:6px}
 .pl .rv-foot{margin-top:var(--cds-gap-xl)}
+.pl .rv-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 var(--cds-gap-lg)}
+.pl .rv-tabs button{border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer;background:var(--color-panel);color:var(--color-fg);box-shadow:var(--card-shadow)}
+.pl .rv-tabs button.on{background:var(--color-accent);color:#fff}
+.pl .rv-tab[hidden]{display:none}
+.pl .rv-tab .rv-sec{margin-top:0}
 `;
 
   function build() {
@@ -184,8 +189,17 @@
         <div class="card"><div class="q">6. 여름 운영</div><p>7~8월을 축소할지, 야간·실내·행사로 바꿀지.</p></div>
       </div></section>`;
 
-    $('rv-body').className = ''; $('rv-body').innerHTML = lead + kpis + s1 + s2 + s3 + s4 + s5 + s6 + decide +
+    const TABS = [['총평', lead + kpis], ['1 목표와 투입', s1], ['2 사람', s2], ['3 인력사·배분', s3], ['4 점포 선정', s4], ['5 하루 운영', s5], ['6 자료 한계', s6], ['7 정할 것', decide]];
+    const cur = +(sessionStorage.getItem('rv-tab') || 0);
+    $('rv-body').className = ''; $('rv-body').innerHTML = `<div class="rv-tabs" id="rv-tabs">${TABS.map((t, i) => `<button type="button" data-i="${i}"${i === cur ? ' class="on"' : ''}>${t[0]}</button>`).join('')}</div>` +
+      TABS.map((t, i) => `<div class="rv-tab" id="rv-tab-${i}"${i === cur ? '' : ' hidden'}>${t[1]}</div>`).join('') +
       `<p class="muted rv-foot">수치 산출: scripts/build_review.py (review.json ${R.updated}) · plan_agent.json · agency.json · monthly_agency.json · store_grade_summary.json. 글은 docs/explore7.js 에서 고칩니다.</p>`;
+    $('rv-tabs').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i;
+      $('rv-tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      TABS.forEach((t, j) => { $('rv-tab-' + j).hidden = j !== i; });
+      sessionStorage.setItem('rv-tab', i); dash.render(); window.scrollTo(0, 0);
+    });
     dash.render();
   }
 
