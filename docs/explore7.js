@@ -156,19 +156,40 @@
       ['발굴을 전 팀 의무로 할지 전담 팀을 둘지(이건 1~3번이 정해진 뒤 정할 문제).',
        '하루 시작 점포를 SV가 전날 확정하는 구조로 바꿀지(추천 사용률과 아는 곳 반복을 함께 푸는 대신 SV 일이 늘어남).']);
 
-    const s5 = sec(5, '하루 운영·전환·야간 (요약)', '한 점포에서 6.6시간을 서 있다가 끝나는 게 보통의 하루였고, 관리가 빈 달엔 전환 지표가 바로 무너졌습니다.',
-      `<div class="grid2">
-        <div class="card"><h3>회원가입·카카오 완료율 (%)</h3><div class="legend"><span><i style="background:${dash.colors[0]}"></i>회원가입</span><span><i style="background:${dash.colors[1]}"></i>카카오</span></div><div class="chart" data-draw="line" data-source="x_rv_eff" data-x="월" data-y="회원가입율,카카오율" data-fmt=".1f,.1f"></div><p class="muted">7~8월에 70%·40%까지 떨어졌다가 9월에 85%로 돌아왔습니다. 제품이 바뀐 게 아니라 챙기는 사람이 빠진 달입니다.</p></div>
-        <div class="card"><h3>하루의 모양 (보고용 운영 리듬, 10~11월)</h3><ul style="margin:0;padding-left:18px;font-size:var(--cds-font-size-caption);line-height:1.6"><li>10시 30분 전에 시작한 팀·일 47~48%</li><li>하루 방문 점포 1.17곳, 평균 활동 6.6시간</li><li>판매는 11~12시와 15시에 몰리고 17시 이후는 거의 없음</li><li>11월 미판매 팀·일 41.8% — 그 자리가 안 되는데도 안 움직였다는 뜻</li><li>야간: 배정 200팀·일 중 실제 운영 92(46%). 운영한 팀은 2.59대로 나쁘지 않았음</li><li>1인 근무: 사람당 판매는 2인과 같음(1.47 대 1.39). 다만 되는 사람과 안 되는 사람이 따로 있음</li></ul></div>
+    const O = R.ops, OS = O.summary; const cut = k => O.cutoff.find(x => x.구간 === k) || {}; const solo = k => O.solo.find(x => x.구분 === k) || {};
+    const zeroHi = O.team_zero.slice(2).reduce((a, x) => a + x.팀수, 0), zeroAll = O.team_zero.reduce((a, x) => a + x.팀수, 0);
+    dash.set('x_rv_start', O.start); dash.set('x_rv_move', O.move); dash.set('x_rv_stores', O.stores); dash.set('x_rv_hours', O.hours);
+    dash.set('x_rv_first', O.first_sale); dash.set('x_rv_cut', O.cutoff); dash.set('x_rv_hourly', O.hourly.map(r => ({ 시: r.시 + '시', 판매: r.판매 }))); dash.set('x_rv_zero', O.team_zero); dash.set('x_rv_solo', O.solo); dash.set('x_rv_opsmonth', O.month);
+    const s5 = sec(5, '하루 운영', `${OS.범위} 활동 기록 ${n0(OS.팀일)} 팀·일 기준. 보통의 하루는 10시 반쯤 한 점포에 자리 잡고 그 자리에서 끝났습니다(한 점포만 ${n1(OS.한점포비율)}%, 이동 ${n1(OS.이동비율)}%). 14시까지 0대였던 팀·일의 ${n1(cut('14시까지 0대').끝까지0대)}%는 그대로 0대로 끝났습니다.`,
+      `<div class="tiles">
+        <div class="tile"><div class="k">10시 30분 전 시작</div><div class="v">${n1(OS['1030전비율'])}<span class="u">%</span></div><div class="muted">활동 시작 기록이 있는 팀·일 중</div></div>
+        <div class="tile"><div class="k">하루 한 점포만</div><div class="v">${n1(OS.한점포비율)}<span class="u">%</span></div><div class="muted">이동한 팀·일 ${n1(OS.이동비율)}%</div></div>
+        <div class="tile"><div class="k">14시까지 0대인 팀·일</div><div class="v">${n1(cut('14시까지 0대').팀일비중)}<span class="u">%</span></div><div class="muted">그중 끝까지 0대 ${n1(cut('14시까지 0대').끝까지0대)}% · 하루 평균 ${n2(cut('14시까지 0대').하루결과)}대</div></div>
+        <div class="tile"><div class="k">1인 근무 팀·일</div><div class="v">${n1(OS['1인비율'])}<span class="u">%</span></div><div class="muted">1인 ${n2(solo('1인').팀일당)}대 · 2인 ${n2(solo('2인').팀일당)}대 (사람당 ${n2(solo('1인').사람당)} 대 ${n2(solo('2인').사람당)})</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>오전에 0대면 하루가 어떻게 끝났나</h3>${tbl('x_rv_cut', ['구간', '팀일', '팀일비중', '하루결과', '끝까지0대', '3대이상'], ',,.0f,.2f,.0f,.0f', ['기준', '팀·일', '비중 %', '하루 결과(대)', '끝까지 0대 %', '3대 이상 %'])}<p class="muted">12시까지 0대였던 팀·일이 ${n1(cut('12시까지 0대').팀일비중)}%인데 이 중 ${n1(cut('12시까지 0대')['3대이상'])}%는 오후에 3대 이상을 팔았으니 12시는 이릅니다. 14시까지 0대면 ${n1(cut('14시까지 0대').끝까지0대)}%가 그대로 끝나고 3대 이상은 ${n1(cut('14시까지 0대')['3대이상'])}%뿐입니다. "14시까지 0대면 이동"이 자료에 맞는 선입니다.</p></div>
+        <div class="card"><h3>첫 판매가 나온 시각 (팀·일 비중 %)</h3><div class="chart" data-draw="hbar" data-source="x_rv_first" data-label="구간" data-value="비중" data-fmt=".1f" data-sub="팀일" data-subunit=" 팀·일"></div><p class="muted">판매가 있는 날은 대부분 11~12시대에 첫 판매가 납니다. 15시 이후에야 첫 판매가 난 날도 ${n0((O.first_sale.find(x => x.구간 === '15시 이후') || {}).팀일)} 팀·일 있습니다.</p></div>
+        <div class="card"><h3>시간대별 판매 (대, ${OS.범위})</h3><div class="chart" data-draw="vbar" data-source="x_rv_hourly" data-x="시" data-y="판매"></div><p class="muted">11~12시와 15시에 몰리고 13~14시는 점심으로 꺼지며 17시 이후는 거의 없습니다. 실제 파는 시간은 하루 5시간 안팎입니다.</p></div>
+        <div class="card"><h3>시작 시각별 팀·일당 (대)</h3><div class="chart" data-draw="hbar" data-source="x_rv_start" data-label="구간" data-value="팀일당" data-fmt=".2f" data-sub="미판매율" data-subfmt=".0f" data-subunit="% 미판매"></div><p class="muted">일찍 시작할수록 좋습니다. 10시 전 시작 ${n2((O.start[0] || {}).팀일당)}대, 11시 넘어 시작 ${n2((O.start[3] || {}).팀일당)}대. 11시 뒤 시작이 ${n0((O.start[3] || {}).팀일 + (O.start[4] || {}).팀일)} 팀·일입니다.</p></div>
+        <div class="card"><h3>이동 횟수 · 방문 점포 수별 (대)</h3>${tbl('x_rv_move', ['구간', '팀일', '팀일당', '미판매율'], ',,.2f,.0f', ['이동', '팀·일', '팀·일당', '미판매 %'])}<div style="height:8px"></div>${tbl('x_rv_stores', ['구간', '팀일', '팀일당', '미판매율'], ',,.2f,.0f', ['방문 점포', '팀·일', '팀·일당', '미판매 %'])}<p class="muted">한 번이라도 움직인 날이 ${n2((O.move[1] || {}).팀일당)}대, 안 움직인 날이 ${n2((O.move[0] || {}).팀일당)}대. 안 되는 자리에서 버틴 날이 기본값이었습니다. 다만 "되는 날이라 움직였다"는 반대 방향도 섞여 있습니다.</p></div>
+        <div class="card"><h3>팀별 빈 날 비율 분포 (10일 이상 활동한 팀)</h3>${tbl('x_rv_zero', ['구간', '팀수', '팀일', '팀일당'], ',,,.2f', ['빈 날 비율', '팀', '팀·일', '팀·일당'])}<p class="muted">${zeroAll}팀 중 ${zeroHi}팀은 나간 날의 40% 넘게 0대였습니다. 빈 날이 20% 미만인 팀은 ${n2((O.team_zero[0] || {}).팀일당)}대, 60% 넘는 팀은 ${n2((O.team_zero[3] || {}).팀일당)}대입니다. 평균이 아니라 이 분포가 하루 운영의 실제 모습입니다.</p></div>
+        <div class="card"><h3>1인 · 2인 근무</h3>${tbl('x_rv_solo', ['구분', '팀일', '팀일당', '미판매율', '사람당'], ',,.2f,.0f,.2f', ['구분', '팀·일', '팀·일당', '미판매 %', '사람당'])}<p class="muted">10월 이후 팀·일의 ${n1(OS['1인비율'])}%가 1인이었습니다. 둘이 서면 ${n2(solo('2인').팀일당)}대, 혼자면 ${n2(solo('1인').팀일당)}대라 사람당으로는 혼자가 훨씬 높습니다. 다만 빈 날은 1인이 더 많습니다.</p></div>
+        <div class="card"><h3>활동 시간별 · 월별</h3>${tbl('x_rv_hours', ['구간', '팀일', '팀일당', '미판매율'], ',,.2f,.0f', ['활동 시간', '팀·일', '팀·일당', '미판매 %'])}<div style="height:8px"></div>${tbl('x_rv_opsmonth', ['월', '팀일', '팀일당', '미판매율'], ',,.2f,.0f', ['월', '팀·일', '팀·일당', '미판매 %'])}<p class="muted">활동 종료 기록이 없는 팀·일이 ${n0(OS.활동종료없음)}개라 활동 시간은 기록이 있는 날만 본 값입니다. 10월은 활동 기록이 일부 팀만 있어 미판매율이 낮게 보입니다.</p></div>
       </div>`,
-      ['계획(배정)이 현장에서 지켜지는지 확인하는 장치가 없었습니다. 야간 배정의 절반이 안 나갔습니다.',
-       '이동이 적어 동선 문제라고 부르기도 어렵습니다. "안 되는 자리에서 버티는 하루"가 기본값이었습니다.',
-       '전환 지표는 챙기면 올라간다는 걸 9월이 보여 줬는데, 챙기는 역할이 누구인지 정해져 있지 않았습니다.'],
-      ['"12시까지 0대면 이동" 같은 하루 규칙을 인력사 운영 기준에 넣고, 활동 기록으로 지켜졌는지 봅니다.',
-       '전환 지표(회원가입·카카오)를 SV 주간 지표로 고정하고, 떨어진 팀은 그 주에 바로 잡습니다.',
-       '야간·1인 근무는 "배정 대비 운영률"을 먼저 올리고 나서 확대 여부를 정합니다.'],
-      ['하루 운영 규칙을 인력사 계약에 넣을지, 권고로 둘지.',
-       '야간을 내년에 늘릴지 유지할지(운영률이 먼저).']);
+      ['10시 반쯤 한 점포에 서서 6~7시간을 보내는 게 기본 하루였습니다. 한 점포만 간 날이 84%, 움직인 날이 19%입니다.',
+       '14시까지 0대인 날이 절반인데 그중 3분의 2는 그대로 0대로 끝났습니다. "안 되는 자리에서 버티는 하루"를 멈추게 하는 규칙이 없었습니다.',
+       '11시 넘어 시작한 날이 440 팀·일이고 성과가 뚜렷이 낮습니다. 출근 시각을 보는 사람이 없었습니다.',
+       '팀별 빈 날 비율이 0%대부터 60% 넘는 팀까지 벌어져 있습니다. 하루 운영이 팀 습관에 맡겨졌다는 뜻입니다.',
+       '팀·일의 45%가 1인 근무였는데, 1인이 "되는 사람"인지 "짝이 안 와서"인지 구분할 자료가 없습니다.'],
+      ['하루 규칙 세 가지를 인력사 운영 기준에 넣습니다: 10시 30분 전 활동 시작, 14시까지 0대면 이동, 하루 최소 2점포(이동 점포는 전날 정한 예비 점포).',
+       '활동 기록(시작·이동·종료) 제출률을 인력사 월간 지표로 두고, 종료 기록이 없는 팀·일은 활동 시간 인정에서 뺍니다.',
+       '빈 날 비율 40% 넘는 팀은 SV가 그 주에 점포·시작 시각부터 바로 잡고, 두 주 연속이면 팀 구성을 바꿉니다.',
+       '1인 근무는 "혼자서도 되는 사람" 목록을 만들어 그 사람에게만 배정하고, 나머지는 짝을 유지합니다.',
+       '17시 이후 판매가 거의 없으니 활동 시간을 늘리기보다 11~16시 안에서 점포를 바꾸는 쪽이 맞습니다.'],
+      ['하루 규칙을 계약 기준으로 둘지 권고로 둘지, 어겼을 때 무엇이 따르는지.',
+       '"14시까지 0대면 이동"의 이동 점포를 누가 정하는지(팀 재량 vs SV 전날 확정).',
+       '1인 근무를 늘릴지 줄일지. 사람당 효율은 높지만 빈 날이 많습니다.']);
 
     const s6 = `<section class="rv-sec"><h2><span class="no">6</span>자료의 한계</h2>
       <div class="card"><ul style="margin:0;padding-left:18px;font-size:var(--cds-font-size-caption);line-height:1.6">

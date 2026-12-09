@@ -93,6 +93,79 @@ out["agency_year"] = [{"인력사": a, "팀일": v[0], "판매": v[1], "팀일�
 best = max(r["팀일평균"] for r in ag); ttd = sum(r["활동팀일"] for r in ag); tsale = sum(r["판매"] for r in ag)
 out["agency_counter"] = {"활동팀일": ttd, "판매": tsale, "최고팀일당": best, "최고수준판매": round(ttd * best), "증가율": r2((ttd * best / tsale - 1) * 100), "필요팀일": round(tsale / best), "절감팀일": ttd - round(tsale / best), "절감율": r2((1 - tsale / best / ttd) * 100)}
 
+# ---------- 5. 하루 운영 (내부 team_day + 판매 시각 rows_* + 활동 기록의 파트너) ----------
+import glob, re
+td = [r for r in unpack(local("team_day.json")) if r["일자"]]
+srows = []
+for f in ["rows_long.json"] + sorted(os.path.basename(x) for x in glob.glob(os.path.join(DST, "rows_20*.json"))):
+    try: srows += unpack(local(f))
+    except Exception: pass
+sale = collections.defaultdict(list)
+for r in srows:
+    if r.get("팀") is None or r.get("시") is None: continue
+    sale[(str(r["일자"]), int(r["팀"]))].append((int(r["시"]), r.get("수량") or 1))
+def stat_rows(keyf, name):
+    g = collections.defaultdict(list)
+    for r in td:
+        k = keyf(r)
+        if k is not None: g[k].append(r["판매"] or 0)
+    return [{name: k, "팀일": len(v), "팀일당": r2(sum(v) / len(v)), "미판매율": r2(sum(1 for x in v if x == 0) / len(v) * 100)} for k, v in g.items()]
+def hm(s):
+    if not s: return None
+    h, m = str(s).split(":")[:2]; return int(h) * 60 + int(m)
+START = ["10시 전", "10:00~10:30", "10:30~11:00", "11:00~12:00", "12시 이후"]
+def start_k(r):
+    t = hm(r["활동시작"])
+    if t is None: return None
+    return START[0] if t < 600 else START[1] if t < 630 else START[2] if t < 660 else START[3] if t < 720 else START[4]
+ops = {}
+ops["start"] = sorted(stat_rows(start_k, "구간"), key=lambda x: START.index(x["구간"]))
+MOVE = ["0회", "1회", "2회 이상"]
+ops["move"] = sorted(stat_rows(lambda r: MOVE[0] if not r["이동"] else MOVE[1] if r["이동"] == 1 else MOVE[2], "구간"), key=lambda x: MOVE.index(x["구간"]))
+STORES = ["1곳", "2곳", "3곳 이상"]
+ops["stores"] = sorted(stat_rows(lambda r: None if not r["방문점포"] else STORES[0] if r["방문점포"] == 1 else STORES[1] if r["방문점포"] == 2 else STORES[2], "구간"), key=lambda x: STORES.index(x["구간"]))
+HOURS = ["5시간 미만", "5~6시간", "6~7시간", "7시간 이상"]
+ops["hours"] = sorted(stat_rows(lambda r: None if r["활동시간"] is None else HOURS[0] if r["활동시간"] < 5 else HOURS[1] if r["활동시간"] < 6 else HOURS[2] if r["활동시간"] < 7 else HOURS[3], "구간"), key=lambda x: HOURS.index(x["구간"]))
+ops["month"] = sorted(stat_rows(lambda r: r["일자"][:7], "월"), key=lambda x: x["월"])
+FIRST = ["11시 전", "11~12시대", "13~14시대", "15시 이후", "판매 없음"]
+fc = collections.Counter(); cut = {12: collections.defaultdict(list), 14: collections.defaultdict(list)}; hour = collections.Counter()
+for r in td:
+    s = sorted(sale.get((r["일자"], int(r["팀"])), [])); tot = r["판매"] or 0
+    fh = s[0][0] if s else None
+    fc[FIRST[4] if fh is None else FIRST[0] if fh < 11 else FIRST[1] if fh < 13 else FIRST[2] if fh < 15 else FIRST[3]] += 1
+    for c in (12, 14):
+        b = sum(q for h, q in s if h < c); cut[c]["%d시까지 0대" % c if b == 0 else "%d시까지 1대 이상" % c].append(tot)
+    for h, q in s: hour[h] += q
+ops["first_sale"] = [{"구간": k, "팀일": fc[k], "비중": r2(fc[k] / len(td) * 100)} for k in FIRST]
+ops["cutoff"] = [{"구간": k, "팀일": len(v), "팀일비중": r2(len(v) / len(td) * 100), "하루결과": r2(sum(v) / len(v)), "끝까지0대": r2(sum(1 for x in v if x == 0) / len(v) * 100), "3대이상": r2(sum(1 for x in v if x >= 3) / len(v) * 100)} for c in (12, 14) for k, v in sorted(cut[c].items())]
+ops["hourly"] = [{"시": h, "판매": hour[h]} for h in range(9, 19)]
+tm = collections.defaultdict(list)
+for r in td: tm[(r["인력사"], r["팀"])].append(r["판매"] or 0)
+ZB = ["20% 미만", "20~40%", "40~60%", "60% 이상"]; zd = collections.Counter(); zsale = collections.defaultdict(int); zdays = collections.defaultdict(int)
+for k, v in tm.items():
+    if len(v) < 10: continue
+    z = sum(1 for x in v if x == 0) / len(v); b = ZB[0] if z < .2 else ZB[1] if z < .4 else ZB[2] if z < .6 else ZB[3]; zd[b] += 1; zsale[b] += sum(v); zdays[b] += len(v)
+ops["team_zero"] = [{"구간": b, "팀수": zd[b], "팀일": zdays[b], "팀일당": r2(zsale[b] / zdays[b]) if zdays[b] else None} for b in ZB]
+part = {}
+for f in sorted(glob.glob(os.path.join(ROOT, "ref", "ops_*", "activity.json"))) + [os.path.join(ROOT, "work", "data", "activity.json")]:
+    if not os.path.exists(f): continue
+    j = json.load(open(f, encoding="utf-8")); h = j["header"]
+    for a in j["rows"]:
+        x = dict(zip(h, a + [""] * (len(h) - len(a))))
+        if x.get("기록구분") != "활동시작": continue
+        m = re.match(r"(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})", str(x["날짜"])); t = re.match(r"\s*(\d+)", str(x.get("팀명", "")))
+        if m and t: part[(f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}", int(t.group(1)))] = bool(str(x.get("파트너", "")).strip())
+pg = collections.defaultdict(list)
+for r in td:
+    k = (r["일자"], int(r["팀"]))
+    if k in part: pg["2인" if part[k] else "1인"].append(r["판매"] or 0)
+ops["solo"] = [{"구분": k, "팀일": len(v), "팀일당": r2(sum(v) / len(v)), "미판매율": r2(sum(1 for x in v if x == 0) / len(v) * 100), "사람당": r2(sum(v) / len(v) / (2 if k == "2인" else 1))} for k, v in sorted(pg.items())]
+ops["summary"] = {"팀일": len(td), "범위": td[0]["일자"][:7] + "~" + td[-1]["일자"][:7], "활동종료없음": sum(1 for r in td if not r["활동종료"]), "팀일당": r2(sum(r["판매"] or 0 for r in td) / len(td)), "미판매율": r2(sum(1 for r in td if not r["판매"]) / len(td) * 100),
+                  "한점포비율": r2(sum(1 for r in td if r["방문점포"] == 1) / max(1, sum(1 for r in td if r["방문점포"])) * 100), "이동비율": r2(sum(1 for r in td if r["이동"]) / len(td) * 100),
+                  "1030전비율": r2(sum(1 for r in td if hm(r["활동시작"]) is not None and hm(r["활동시작"]) < 630) / max(1, sum(1 for r in td if r["활동시작"])) * 100),
+                  "1인비율": r2(len(pg["1인"]) / max(1, len(pg["1인"]) + len(pg["2인"])) * 100)}
+out["ops"] = ops
+
 out["updated"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 json.dump(out, open(os.path.join(DST, "review.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print("review.json:", {k: (len(v) if isinstance(v, list) else "·") for k, v in out.items()})
