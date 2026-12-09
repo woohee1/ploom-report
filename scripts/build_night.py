@@ -37,6 +37,14 @@ def col(df, *names):
         for c in df.columns:
             if s(c).replace(" ", "") == n.replace(" ", ""): return c
     return None
+def panel(S, r):   # 프런트패널: 11월~12/8 한 열("루나 실버 1"/"미지급") → 12/9부터 "프런트패널 지급 수량"·"프런트패널 지급 색상" 두 열
+    c = col(S, "프런트패널")
+    if c is not None: return s(r[c]) or None
+    cq, cc = col(S, "프런트패널 지급 수량"), col(S, "프런트패널 지급 색상")
+    if cc is None and cq is None: return None
+    q = num(r[cq]) if cq is not None else 0; c2 = s(r[cc]) if cc is not None else ""
+    if not q or not c2 or c2 == "미지급": return c2 or ("미지급" if cq is not None else None)
+    return f"{c2} {q}"
 def frame(block):   # 웹 앱 결과 {header, rows} → DataFrame
     return pd.DataFrame(block["rows"], columns=block["header"]) if block and block.get("rows") else pd.DataFrame()
 
@@ -63,7 +71,7 @@ def normalize(L, S):
                           "경로": s(r[col(S, "판매 경로")]) or None, "색상": s(r[col(S, "디바이스 색상")]) or None, "수량": num(r[col(S, "판매수량")]),
                           "회원가입": yn(r[col(S, "회원가입 여부")], "완료"), "카카오": yn(r[col(S, "카카오플러스친구 추가 완료 여부")], "완료"),
                           "기프트": num(r[col(S, "스타벅스 기프트카드 제공 수량")]), "리필": yn(r[col(S, "리필스틱 구매 여부")], "구매"), "성별": s(r[col(S, "구매자 성별")]) or None, "연령대": s(r[col(S, "구매자 연령대")]) or None,
-                          "사용제품": s(r[col(S, "구매자 사용 제품")]) or None, "리필종류": s(r[col(S, "리필스틱 종류")]) or None, "패널": s(r[col(S, "프런트패널")]) or None})
+                          "사용제품": s(r[col(S, "구매자 사용 제품")]) or None, "리필종류": s(r[col(S, "리필스틱 종류")]) or None, "패널": panel(S, r)})
     return sales, log
 
 months = {}   # 달 → {"sales": [...], "log": [...]}
