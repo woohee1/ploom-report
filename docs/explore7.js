@@ -1,0 +1,205 @@
+// ===== 7단계: 2026 결산 (내부 논의용) — docs/data/review.json(scripts/build_review.py) + plan_agent·agency·monthly_agency·store_grade_summary =====
+// 올해 활동을 "무슨 일이 있었나 → 부족했던 점 → 내년 논의 안 → 논의 질문" 순으로 주제별로 정리한다. 글은 아래 SECTIONS 에서 고친다.
+(() => {
+  const $ = id => document.getElementById(id);
+  const n0 = v => v == null ? '—' : Math.round(v).toLocaleString();
+  const n1 = v => v == null ? '—' : (+v).toFixed(1);
+  const n2 = v => v == null ? '—' : (+v).toFixed(2);
+  let R = null, P = null, G = null, AG = [];
+
+  const css = `
+.pl .rv-lead{background:var(--color-panel);border-radius:14px;box-shadow:var(--card-shadow);padding:18px 20px;margin-bottom:var(--cds-gap-lg);max-width:none}
+.pl .rv-lead b{font-weight:700}
+.pl .rv-sec{margin-top:var(--cds-gap-xl)}
+.pl .rv-sec h2{display:flex;align-items:center;gap:10px;margin-top:0}
+.pl .rv-sec h2 .no{display:inline-flex;width:28px;height:28px;border-radius:8px;background:var(--color-accent-soft);color:var(--color-accent);align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.pl .rv-one{font-size:var(--cds-font-size-body);margin:0 0 var(--cds-gap-md);max-width:80ch}
+.pl .rv-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--cds-gap-md);margin-top:var(--cds-gap-md)}
+.pl .rv-cols .card h3{display:flex;align-items:center;gap:8px}
+.pl .rv-cols .card h3 i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pl .rv-cols ul{margin:0;padding-left:18px;font-size:var(--cds-font-size-caption);line-height:1.55;color:var(--color-fg)}
+.pl .rv-cols li{margin-bottom:6px}
+.pl .rv-cols li b{font-weight:600}
+.pl .rv-tbl td.n{font-variant-numeric:tabular-nums}
+.pl .rv-decide{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--cds-gap-sm)}
+.pl .rv-decide .card p{margin:0;font-size:var(--cds-font-size-caption);line-height:1.5}
+.pl .rv-decide .card .q{font-weight:600;font-size:var(--cds-font-size-body);margin-bottom:6px}
+.pl .rv-foot{margin-top:var(--cds-gap-xl)}
+`;
+
+  function build() {
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    const nav = $('tabs'); const ref = nav.querySelector('a[data-panel="p-long-volume"]');
+    const a = document.createElement('a'); a.href = '#review'; a.dataset.panel = 'p-review'; a.dataset.title = '2026 결산'; a.title = '2026 결산';
+    a.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><span>2026 결산</span>';
+    nav.insertBefore(a, ref);
+    const p = document.createElement('div'); p.className = 'panel'; p.id = 'p-review'; p.hidden = true;
+    p.innerHTML = '<h2 id="review">2026 결산 <small class="muted">내부 논의용 · 수치는 자료가 갱신되면 같이 바뀝니다</small></h2><div id="rv-body" class="muted">불러오는 중…</div>';
+    document.querySelector('.pl').appendChild(p);
+  }
+
+  const tbl = (src, cols, fmts, heads) => `<div class="tw"><table class="rv-tbl" data-source="${src}"><thead><tr>${cols.map((c, i) => `<th${i ? ' class="n"' : ''} data-field="${c}">${(heads || cols)[i]}</th>`).join('')}</tr></thead><tbody data-draw="tbl" data-cols="${cols.join(',')}" data-fmts="${fmts}"></tbody></table></div>`;
+  const cols3 = (lack, next, ask) => `<div class="rv-cols">
+    <div class="card"><h3><i style="background:var(--color-bad)"></i>부족했던 점</h3><ul>${lack.map(x => `<li>${x}</li>`).join('')}</ul></div>
+    <div class="card"><h3><i style="background:var(--color-ok)"></i>내년 논의 안</h3><ul>${next.map(x => `<li>${x}</li>`).join('')}</ul></div>
+    <div class="card"><h3><i style="background:var(--color-accent)"></i>같이 정할 것</h3><ul>${ask.map(x => `<li>${x}</li>`).join('')}</ul></div></div>`;
+  const sec = (no, title, one, body, lack, next, ask) => `<section class="rv-sec"><h2><span class="no">${no}</span>${title}</h2><p class="rv-one">${one}</p>${body}${cols3(lack, next, ask)}</section>`;
+
+  function render() {
+    const T = R.target_total, E = R.eff_summary, S = R.store_summary, PS = R.people_summary, AC = R.agency_counter;
+    const convNow = R.target_month.filter(r => r.전환율).map(r => r.전환율); const convAvg = convNow.reduce((a, b) => a + b, 0) / convNow.length;
+    const convLY = R.conv_last_year.map(r => r.전환율); const convLYAvg = convLY.reduce((a, b) => a + b, 0) / convLY.length;
+    const agBest = AG.reduce((a, b) => a.팀일평균 > b.팀일평균 ? a : b), agWorst = AG.reduce((a, b) => a.팀일평균 < b.팀일평균 ? a : b);
+    const V = G.검증; const vb = k => V.find(x => x.등급 === k) || {}; const vtot = V.reduce((a, x) => a + x.점포일, 0);
+    const lowDays = ['C', 'D', '보류', '미방문(신규)'].reduce((a, k) => a + (vb(k).점포일 || 0), 0);
+    const nsm = R.new_store_month; const spring = nsm.slice(0, 4), fall = nsm.filter(r => ['9월', '10월', '11월', '12월'].includes(r.월));
+    const avg = (arr, k) => arr.reduce((a, r) => a + r[k], 0) / arr.length;
+    const rb = k => R.revisit_by_first.find(x => x.첫방문결과 === k) || {};
+    const gap = k => R.revisit_gap.find(x => x.간격 === k) || {};
+    const pa = P.agency;
+
+    // 데이터 소스
+    dash.set('x_rv_target', R.target_month.filter(r => r.목표).map(r => ({ ...r, 월: r.월명 })));
+    dash.set('x_rv_eff', R.eff_month);
+    dash.set('x_rv_tenure', P.tenure);
+    dash.set('x_rv_curve', P.curve.map(r => ({ 구간: r.구간, 사람: r.사람, 일당: r.일당 })));
+    dash.set('x_rv_pagency', pa);
+    dash.set('x_rv_agency', AG.map(r => ({ 인력사: r.인력사, 활동팀일: r.활동팀일, 판매: r.판매, 팀일평균: r.팀일평균, 미판매율: r.미판매율 })));
+    dash.set('x_rv_agency_year', R.agency_year);
+    const mAg = (dash.data('monthly_agency').data || []).map(r => ({ ...r, 인력사: r.인력사.replace('토마스컴퍼니', '토마스') }));
+    dash.set('x_rv_magency', mAg);
+    dash.set('x_rv_valid', V);
+    dash.set('x_rv_newstore', nsm);
+    dash.set('x_rv_revisit', R.revisit_by_first);
+    dash.set('x_rv_gap', R.revisit_gap);
+
+    const tiles = [
+      ['본사 목표 달성', n1(T.달성률), '%', `${T.범위} · 목표를 채운 달 ${T.달성한달}/${T.달수}`],
+      ['팀·일당 판매', `<span style="font-size:22px">${n2(E.첫달팀일당)} → ${n2(E.정점팀일당)}</span>`, '대', `${E.첫달} → ${E.정점달}(팀·일 최다)`],
+      ['방문자 대비 판매', n1(convAvg), '%', `작년 평균 ${n1(convLYAvg)}% · 2년째 제자리`],
+      ['에이전트 이탈', n1(PS.이탈률), '%', `${n0(PS.사람)}명 중 ${n0(PS.이탈)}명 · 활동일 중앙값 ${PS.중앙활동일}일`],
+      [`${PS.긴구간} 남은 ${n0(PS.긴사람)}명`, n1(PS.긴판매비중), '%', `전체 판매에서 차지한 비중 (사람의 ${n1(PS.긴사람비중)}%)`],
+      ['미판매 점포·일', n1(S.미판매율), '%', `${n0(S.점포일)} 점포·일 중 · 점포·일당 ${n2(S.일당)}대`],
+    ];
+    const kpis = `<div class="tiles">${tiles.map(([k, v, u, s]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}<span class="u">${u}</span></div><div class="muted">${s}</div></div>`).join('')}</div>`;
+
+    const lead = `<div class="rv-lead"><p style="max-width:none"><b>한 줄로:</b> 올해는 "사람을 더 넣어서 판 해"였지 "더 잘 팔게 된 해"가 아니었습니다. 본사 목표의 ${n1(T.달성률)}%를 냈고, 그 판매는 상위 ${n1(PS.긴사람비중)}%의 사람과 상위 10%의 점포에서 나왔으며, 나머지는 팀·일을 사서 메웠습니다. 방문자 대비 판매율은 2년째 ${n1(convAvg)}% 언저리라 "파는 방법"은 나아지지 않았고, "파는 사람"은 사흘마다 바뀌었습니다. 팀 수 배분과 증원 시점은 성과 자료 없이 정해졌고, 팀·일당 고정 정산에서 가장 비싼 숫자인 "빈 날"은 10월 이전엔 세지도 못했습니다.</p>
+      <p class="muted" style="margin:0;max-width:none">이 화면은 내년 설계를 위한 내부 논의 자료입니다. 디바이스 가격·종류·본사 정책처럼 우리가 바꿀 수 없는 것은 빼고, 우리가 결정한 것(팀 수 배분, 인력사, 점포, 하루 운영, 자료)만 돌아봅니다. 주제는 계속 더해집니다.</p></div>`;
+
+    const s1 = sec(1, '목표와 투입', `목표를 사실상 채운 달은 4월 하나이고, 팀·일을 ${n1(E.팀일증가율)}% 늘려 판매를 ${n1(E.판매증가율)}% 올렸습니다.`,
+      `<div class="grid2">
+        <div class="card"><h3>월별 본사 목표 대비 (보고용 리포트)</h3>${tbl('x_rv_target', ['월', '목표', '판매', '달성률', '방문자', '전환율'], ',,,.1f,,.2f', ['월', '목표', '판매', '달성 %', '방문자', '방문자 대비 %'])}<p class="muted">11월 목표는 주간 4,500 + 야간 500. 전환율 = 판매 ÷ 방문자. 7~8월은 방문자가 반으로 줄었고 목표도 낮았지만 달성률이 가장 낮았습니다.</p></div>
+        <div class="card"><h3>팀·일을 늘릴수록 팀·일당은 떨어졌다 (판매 시트 기준)</h3><div class="legend"><span><i style="background:${dash.colors[0]}"></i>팀·일</span><span><i style="background:${dash.colors[1]}"></i>팀·일당 판매 (×100)</span></div><div class="chart" data-draw="line" data-source="x_rv_eff" data-x="월" data-y="팀일,팀일당" data-scale="1,100" data-fmt=",,.2f"></div><p class="muted">${E.첫달} ${n0(E.첫달팀일)} 팀·일에 ${n2(E.첫달팀일당)}대 → ${E.정점달} ${n0(E.정점팀일)} 팀·일에 ${n2(E.정점팀일당)}대. 팀·일은 판매가 있었던 팀·일만 센 값이라 실제 투입은 이보다 많습니다.</p></div>
+      </div>`,
+      ['9월부터 목표를 쫓느라 팀을 늘렸지만 달성률은 87→89%로 거의 움직이지 않았습니다. 늘린 만큼 효율이 빠져 제자리였습니다.',
+       '7~8월은 방문자가 5만에서 2만으로 줄었는데 운영 방식을 바꾸지 않았습니다. 회원가입 완료율도 이 두 달에 70%·40%로 무너졌습니다.',
+       '만난 사람 대비 판매율이 변하지 않아, 목표를 채우는 길이 "방문자를 더 모으기 = 팀 수 늘리기"뿐이었습니다. 그 비용이 회전율로 돌아왔습니다.'],
+      ['목표를 받을 때 "몇 팀으로 낼지"를 먼저 정하고, 팀을 늘리는 결정은 팀·일당이 유지되는 범위 안에서만 합니다.',
+       '여름(7~8월)은 운영 시간·지역을 바꾸는 별도 계획을 미리 세웁니다. 방문자가 반으로 줄 걸 알고 들어가는 달입니다.',
+       '전환율(방문자 대비 판매)을 월 목표와 함께 관리 지표로 올립니다. 10%에서 11%로만 가도 같은 팀 수로 10% 더 팝니다.'],
+      ['본사가 내년 목표를 올해 수준으로 주면, 같은 팀 수로 받을지 팀 수를 줄이고 사람을 붙잡는 쪽으로 협상할지.',
+       '여름 두 달을 축소 운영할지, 다른 방식(야간·실내·행사)으로 바꿀지.']);
+
+    const s2 = sec(2, '사람: 붙잡지 못했다', `판매 기록이 있는 ${n0(PS.사람)}명 중 ${n1(PS.이탈률)}%가 떠났고 절반은 사흘 안에 끝났습니다. 그런데 떠난 사람도 잘 팔고 있었습니다.`,
+      `<div class="grid2">
+        <div class="card"><h3>얼마나 오래 일했고 얼마나 팔았나</h3>${tbl('x_rv_tenure', ['구간', '사람', '사람비중', '판매', '판매비중', '일당'], ',,.1f,,.1f,.2f', ['활동일', '사람', '사람 %', '판매', '판매 %', '일당'])}<p class="muted">1~3일만 일한 ${n0(PS.짧은사람)}명(${n1(PS.짧은사람비중)}%)이 판매의 ${n1(PS.짧은판매비중)}%, ${PS.긴구간} 남은 ${n0(PS.긴사람)}명(${n1(PS.긴사람비중)}%)이 ${n1(PS.긴판매비중)}%를 냈습니다.</p></div>
+        <div class="card"><h3>며칠째 일하는 사람의 하루 판매 (대)</h3><div class="chart" data-draw="hbar" data-source="x_rv_curve" data-label="구간" data-value="일당" data-fmt=".2f" data-sub="사람" data-subunit="명"></div><p class="muted">첫날 ${n2(PS.첫날일당)}대, 안정권 ${n2(PS.안정일당)}대. 신입도 첫날부터 거의 똑같이 팝니다. 숙련으로 올라간 게 아니라 잘 파는 사람이 남은 것입니다.</p></div>
+        <div class="card"><h3>인력사별 유지</h3>${tbl('x_rv_pagency', ['인력사', '사람', '평균활동일', '이탈률', '30일이상비율', '일당'], ',,.1f,.1f,.1f,.2f', ['인력사', '사람', '평균 활동일', '이탈 %', '30일 이상 %', '일당'])}<p class="muted">떠난 사람의 떠나기 전 평균 일당 ${n2(PS.이탈평균일당)}대, 성과가 떨어지다 나간 비율 ${n1(PS.하락이탈비율)}%. 못 팔아서 나간 게 아닙니다.</p></div>
+      </div>`,
+      ['회사가 산 건 "판매 인력"이 아니라 "판매 인력의 첫 사흘"이었습니다. 3일 하고 나갈 사람에게는 점포 목록도 체크리스트도 평가도 붙지 않습니다.',
+       '왜 나갔는지 적힌 자료가 한 줄도 없습니다. 급여·일정·이동 거리·관리 중 무엇이 문제였는지 지금은 알 수 없습니다.',
+       '10월 증원 때 신규 149명이 들어오고 같은 달 161명이 나갔습니다. 팀을 늘린 달에 사람이 통째로 갈렸고, 그 달 일당이 연중 최저였습니다.',
+       '섭외·관리·급여는 인력사 몫이라 회사가 직접 붙잡을 수단은 없지만, 유지 기간을 요구하거나 측정한 적도 없었습니다.'],
+      ['인력사 계약에 "신규 비율 상한"과 "최소 유지 기간"을 넣고, 월별 신규·이탈·30일 이상 비율을 회사가 봅니다.',
+       '이탈 사유를 인력사가 한 줄이라도 적어 내게 합니다(급여·일정·거리·관리·개인 사정). 내년 결산에서 이 표가 있어야 합니다.',
+       '30일 넘게 남은 사람을 따로 관리합니다. 올해 기준 70명이 판매의 60%입니다. 이들이 내년에도 남는지가 내년 실적의 절반입니다.'],
+      ['인력사 정산(팀·일당 고정)에 유지 기간이나 성과를 연동할 여지가 있는지.',
+       '인력사가 사람을 붙잡게 만들려면 무엇을 바꿔야 하는지(단가, 장기 계약, 교통비, 배정 안정성).']);
+
+    const s3 = sec(3, '인력사와 팀 수 배분', `파는 날엔 세 인력사가 비슷한데(연간 팀·일당 차이 9%), 빈 날까지 넣으면 ${agBest.인력사.replace('토마스컴퍼니', '토마스')} ${n2(agBest.팀일평균)} 대 ${agWorst.인력사.replace('토마스컴퍼니', '토마스')} ${n2(agWorst.팀일평균)}으로 2배가 납니다.`,
+      `<div class="grid2">
+        <div class="card"><h3>10~11월 활동 기록 기준 (빈 날 포함)</h3>${tbl('x_rv_agency', ['인력사', '활동팀일', '판매', '팀일평균', '미판매율'], ',,,.2f,.1f', ['인력사', '활동 팀·일', '판매', '팀·일당', '미판매 팀·일 %'])}<p class="muted">10월 이전엔 활동 기록이 없어 빈 날을 셀 수 없습니다. 4~9월에 지불한 팀·일 중 빈 날 비율은 지금도 모릅니다.</p></div>
+        <div class="card"><h3>연간 (판매가 있었던 팀·일만)</h3>${tbl('x_rv_agency_year', ['인력사', '팀일', '판매', '팀일당'], ',,,.2f', ['인력사', '팀·일', '판매', '팀·일당'])}<p class="muted">파는 날의 실력은 비슷합니다. 차이는 "빈 날이 얼마나 많으냐"이고, 그건 신입 비율과 이어집니다.</p></div>
+        <div class="card"><h3>월별 인력사 팀·일당 (대)</h3><div class="legend" data-source="x_rv_magency"><span><i style="background:${dash.colors[0]}"></i>토마스</span><span><i style="background:${dash.colors[1]}"></i>비욘드</span><span><i style="background:${dash.colors[3]}"></i>후킷</span></div><div class="chart" data-draw="line" data-source="x_rv_magency" data-x="월" data-y="팀일당" data-series="인력사" data-order="토마스,비욘드,후킷" data-fmt=".2f"></div></div>
+        <div class="card"><h3>배분이 성과를 따랐다면 (10~11월 어림)</h3><p>세 곳 합계 ${n0(AC.활동팀일)} 팀·일에 ${n0(AC.판매)}대. 전부 ${agBest.인력사.replace('토마스컴퍼니', '토마스')} 수준(${n2(AC.최고팀일당)})이었다면 <b>${n0(AC.최고수준판매)}대(+${n1(AC.증가율)}%)</b>, 또는 같은 판매를 <b>${n0(AC.필요팀일)} 팀·일</b>로 내고 ${n0(AC.절감팀일)} 팀·일(${n1(AC.절감율)}%)을 안 사도 됐습니다.</p><p class="muted">한 인력사가 그만큼 팀을 더 댈 수 있었느냐는 별개입니다. 방향을 보는 숫자입니다.</p></div>
+      </div>`,
+      ['팀 수 배분이 성과와 무관했습니다. 가장 약한 인력사에 가장 강한 인력사와 거의 같은 팀을 줬습니다.',
+       '증원 때 "누구로 채우느냐"를 묻지 않았습니다. 성과 좋은 인력사에 팀을 더 줘도 신입으로 채우면 같은 결과가 났습니다(10월 토마스 4.66→3.36).',
+       '인력사에 요구한 운영 기준(출근 시각, 하루 점포 수, 활동 기록, 신입 비율, 이탈 사유)이 없었습니다. 머릿수를 채우는 게 곧 일이었습니다.',
+       'SV(인력사 소속)별 팀·일당이 6.15에서 1.25까지 5배 차이인데 SV를 평가하거나 교체를 요구한 기록이 없습니다.'],
+      ['팀 수 배분을 분기마다 "빈 날 포함 팀·일당"으로 다시 정합니다. 기준 미달이면 다음 분기 팀 수를 줄입니다.',
+       '증원은 "기존 인력 유지율"이 기준 이상인 인력사에만 줍니다. 신입으로만 채우는 증원은 받지 않습니다.',
+       '인력사 월간 보고에 신규·이탈·활동 기록 제출률·SV별 성과를 넣고, 회사가 매달 같은 표로 봅니다.'],
+      ['세 인력사 체제를 유지할지, 성과 기준으로 둘로 줄일지.',
+       '인력사 단가를 성과·유지와 연동하는 협상이 가능한지, 가능하다면 어느 수준부터인지.']);
+
+    const s4 = sec(4, '점포 선정', `검증 점포를 반복 방문하는 전략은 통했지만, 10월 이후 점포·일의 ${n1(lowDays / vtot * 100)}%를 성과 낮은 곳에 썼고, 반복은 "좋은 곳"이 아니라 "아는 곳" 반복이었습니다.`,
+      `<div class="grid2">
+        <div class="card"><h3>등급이 다음 분기를 맞혔다 (10월 전 등급 → 10월 이후 실제)</h3>${tbl('x_rv_valid', ['등급', '점포수', '점포일', '일당', '판매0비율'], ',,,.2f,.0f', ['10월 전 등급', '점포', '10월 이후 점포·일', '점포·일당', '0대 %'])}<p class="muted">A ${n2(vb('A').일당)} 대 신규 ${n2(vb('미방문(신규)').일당)}. 신규·보류·C·D에 ${n0(lowDays)} 점포·일(${n1(lowDays / vtot * 100)}%)을 썼습니다.</p></div>
+        <div class="card"><h3>첫 방문 결과에 따라 다시 갔나</h3>${tbl('x_rv_revisit', ['첫방문결과', '점포수', '재방문비율', '재방문점포일', '재방문일당', '재방문0대비율'], ',,.0f,,.2f,.0f', ['첫 방문', '점포', '다시 간 %', '재방문 점포·일', '재방문 일당', '또 0대 %'])}<p class="muted">첫날 0대였던 점포 ${n0(rb('0대').재방문점포)}곳을 다시 가서 ${n0(rb('0대').재방문점포일)} 점포·일을 썼고 ${n1(rb('0대').재방문0대비율)}%가 또 0대였습니다. 반대로 첫날 3대 이상이었는데 한 번도 다시 안 간 점포가 ${n0(S.놓친유망)}곳입니다.</p></div>
+        <div class="card"><h3>신규 점포의 첫날 성과: 봄과 가을이 다르다</h3>${tbl('x_rv_newstore', ['월', '신규점포', '첫날일당', '첫날3대이상비율'], ',,.2f,.0f', ['첫 방문 달', '신규 점포', '첫날 점포·일당', '첫날 3대 이상 %'])}<p class="muted">4~7월 신규는 첫날 평균 ${n2(avg(spring, '첫날일당'))}대, 9월 이후는 ${n2(avg(fall, '첫날일당'))}대. 발굴이 멈춘 게 아니라(10월 이후 방문의 20%가 처음 가는 점포) 질이 무너졌습니다. 가을 신규의 98%가 이미 수백 곳을 돌아본 시군구 안이었습니다.</p></div>
+        <div class="card"><h3>직전 방문 뒤 며칠 만에 갔을 때 (점포·일당, 대)</h3><div class="chart" data-draw="hbar" data-source="x_rv_gap" data-label="간격" data-value="일당" data-fmt=".2f" data-sub="점포일" data-subunit=" 점포·일"></div><p class="muted">A 등급만 봐도 1~3일 안 재방문 4.3대, 15~30일 뒤 3.5대. 잘 팔린 뒤 바로 다시 가는 게 맞고, 자주 가도 손님이 마르지 않습니다.</p></div>
+      </div>`,
+      ['점포 선택이 팀 습관에 맡겨져 있었습니다. 10~12월 팀별 "자기가 갔던 점포 재방문 비중"이 3%에서 52%까지 제각각입니다.',
+       '추천 목록은 효과가 검증됐는데(추천 점포 시작한 날 2.57 대 1.52) 사용률이 40%였습니다. 현장에 내려가지 않았습니다.',
+       '봄에 좋은 점포를 먼저 건진 뒤 같은 동네에서 남은 점포를 계속 열었습니다. 새 시군구 진입은 거의 없었습니다.',
+       '0대 점포·일 6,800여 건의 사유(점포 거절, 자리 없음, 유동 없음, 날씨)가 기록에 없어 점포 탓인지 운영 탓인지 가를 수 없습니다.'],
+      ['검증 점포 60~70%, 신규 발굴 최소 20%를 "의무"로 두되, 발굴은 답사·목록을 거친 것만 인정합니다.',
+       '첫날 0대 점포는 사유 없이 재방문하지 않고, 첫날 3대 이상이면 3일 안에 다시 갑니다. 놓친 ${n0(S.놓친유망)}곳이 1분기 첫 목록입니다.',
+       '발굴 지표(신규 수, 첫날 3대 이상 비율, 두 달 안 A·B 전환)를 팀·SV 지표에 넣고, 발굴 지역은 바닥난 동네가 아니라 새 시군구로 넓힙니다.',
+       '점포일 제출에 "0대 사유" 선택 항목을 필수로 넣습니다.'],
+      ['발굴을 전 팀 의무로 할지 전담 팀을 둘지(이건 1~3번이 정해진 뒤 정할 문제).',
+       '하루 시작 점포를 SV가 전날 확정하는 구조로 바꿀지(추천 사용률과 아는 곳 반복을 함께 푸는 대신 SV 일이 늘어남).']);
+
+    const s5 = sec(5, '하루 운영·전환·야간 (요약)', '한 점포에서 6.6시간을 서 있다가 끝나는 게 보통의 하루였고, 관리가 빈 달엔 전환 지표가 바로 무너졌습니다.',
+      `<div class="grid2">
+        <div class="card"><h3>회원가입·카카오 완료율 (%)</h3><div class="legend"><span><i style="background:${dash.colors[0]}"></i>회원가입</span><span><i style="background:${dash.colors[1]}"></i>카카오</span></div><div class="chart" data-draw="line" data-source="x_rv_eff" data-x="월" data-y="회원가입율,카카오율" data-fmt=".1f,.1f"></div><p class="muted">7~8월에 70%·40%까지 떨어졌다가 9월에 85%로 돌아왔습니다. 제품이 바뀐 게 아니라 챙기는 사람이 빠진 달입니다.</p></div>
+        <div class="card"><h3>하루의 모양 (보고용 운영 리듬, 10~11월)</h3><ul style="margin:0;padding-left:18px;font-size:var(--cds-font-size-caption);line-height:1.6"><li>10시 30분 전에 시작한 팀·일 47~48%</li><li>하루 방문 점포 1.17곳, 평균 활동 6.6시간</li><li>판매는 11~12시와 15시에 몰리고 17시 이후는 거의 없음</li><li>11월 미판매 팀·일 41.8% — 그 자리가 안 되는데도 안 움직였다는 뜻</li><li>야간: 배정 200팀·일 중 실제 운영 92(46%). 운영한 팀은 2.59대로 나쁘지 않았음</li><li>1인 근무: 사람당 판매는 2인과 같음(1.47 대 1.39). 다만 되는 사람과 안 되는 사람이 따로 있음</li></ul></div>
+      </div>`,
+      ['계획(배정)이 현장에서 지켜지는지 확인하는 장치가 없었습니다. 야간 배정의 절반이 안 나갔습니다.',
+       '이동이 적어 동선 문제라고 부르기도 어렵습니다. "안 되는 자리에서 버티는 하루"가 기본값이었습니다.',
+       '전환 지표는 챙기면 올라간다는 걸 9월이 보여 줬는데, 챙기는 역할이 누구인지 정해져 있지 않았습니다.'],
+      ['"12시까지 0대면 이동" 같은 하루 규칙을 인력사 운영 기준에 넣고, 활동 기록으로 지켜졌는지 봅니다.',
+       '전환 지표(회원가입·카카오)를 SV 주간 지표로 고정하고, 떨어진 팀은 그 주에 바로 잡습니다.',
+       '야간·1인 근무는 "배정 대비 운영률"을 먼저 올리고 나서 확대 여부를 정합니다.'],
+      ['하루 운영 규칙을 인력사 계약에 넣을지, 권고로 둘지.',
+       '야간을 내년에 늘릴지 유지할지(운영률이 먼저).']);
+
+    const s6 = `<section class="rv-sec"><h2><span class="no">6</span>자료의 한계</h2>
+      <div class="card"><ul style="margin:0;padding-left:18px;font-size:var(--cds-font-size-caption);line-height:1.6">
+        <li>활동 기록(시작·이동·종료)은 10월부터만 있어 하루 운영과 빈 날 분석은 10~12월에 기댑니다. 1~9월은 "몇 대 팔았는지"만 있고 "어떻게 하루를 썼는지"가 없습니다.</li>
+        <li>에이전트 활동일은 판매가 있던 날만 센 값이라 실제 근무일은 이보다 조금 깁니다. 방향은 바뀌지 않습니다.</li>
+        <li>SV 개입 기록은 비어 있고, 시트 구조는 달마다 바뀌었습니다. 이탈 사유·0대 사유·점포 거절 기록은 어디에도 없습니다.</li>
+        <li>팀·일당 고정 정산의 실제 비용(빈 날 포함)은 10월 이전 자료가 없어 올해 전체로는 계산할 수 없습니다.</li>
+        <li>12월 자료는 월말에 더해 이 화면을 다시 돌립니다. 수치는 자료가 갱신되면 같이 바뀝니다.</li>
+      </ul></div></section>`;
+
+    const decide = `<section class="rv-sec"><h2><span class="no">7</span>내부 논의에서 정할 것</h2>
+      <div class="rv-decide">
+        <div class="card"><div class="q">1. 내년 목표를 몇 팀으로 받을 것인가</div><p>팀을 늘려 목표를 쫓는 방식은 올해 효율 하락과 이탈로 돌아왔습니다. 팀 수 상한을 먼저 정하고 목표를 협상할지.</p></div>
+        <div class="card"><div class="q">2. 인력사 배분·계약 기준</div><p>빈 날 포함 팀·일당, 유지율, 신입 비율을 배분 기준으로 삼을지. 세 곳 체제를 유지할지.</p></div>
+        <div class="card"><div class="q">3. 사람을 붙잡는 장치</div><p>섭외·급여는 인력사 몫이지만 유지 기간·이탈 사유를 요구할 수는 있습니다. 어디까지 요구할지.</p></div>
+        <div class="card"><div class="q">4. 점포 운영 규칙</div><p>검증 점포 비중, 발굴 의무, 0대 재방문 금지, 시작 점포 확정 주체를 규칙으로 둘지.</p></div>
+        <div class="card"><div class="q">5. 내년에 반드시 쌓을 자료</div><p>활동 기록 연초부터, 0대 사유, 이탈 사유, SV 개입 기록. 이게 없으면 내년 결산도 같은 한계를 갖습니다.</p></div>
+        <div class="card"><div class="q">6. 여름 운영</div><p>7~8월을 축소할지, 야간·실내·행사로 바꿀지.</p></div>
+      </div></section>`;
+
+    $('rv-body').className = ''; $('rv-body').innerHTML = lead + kpis + s1 + s2 + s3 + s4 + s5 + s6 + decide +
+      `<p class="muted rv-foot">수치 산출: scripts/build_review.py (review.json ${R.updated}) · plan_agent.json · agency.json · monthly_agency.json · store_grade_summary.json. 글은 docs/explore7.js 에서 고칩니다.</p>`;
+    dash.render();
+  }
+
+  async function init() {
+    build();
+    try {
+      const v = Date.now();
+      const f = n => fetch('data/' + n + '.json?v=' + v).then(r => r.json());
+      let ma;
+      [R, P, G, AG, ma] = await Promise.all([f('review'), f('plan_agent'), f('store_grade_summary'), f('agency').then(j => j.rows), f('monthly_agency').then(j => j.rows)]);
+      dash.set('monthly_agency', ma);
+    } catch (e) { console.error('결산 자료 없음', e); $('rv-body').textContent = '결산 자료(review.json)를 불러오지 못했습니다.'; return; }
+    render();
+    if (location.hash === '#review') showPanel();
+  }
+  init();
+})();
