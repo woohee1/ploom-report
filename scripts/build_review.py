@@ -166,6 +166,32 @@ ops["summary"] = {"팀일": len(td), "범위": td[0]["일자"][:7] + "~" + td[-1
                   "1인비율": r2(len(pg["1인"]) / max(1, len(pg["1인"]) + len(pg["2인"])) * 100)}
 out["ops"] = ops
 
+# ---------- 7. 시간대×월 비중 · 시군구 힘과 한 점포 의존 (내부 판매 행) ----------
+day_rows = [r for r in srows if r.get("구분") != "야간" and str(r.get("일자", "")).startswith(YEAR)]
+hm_ = collections.defaultdict(collections.Counter)
+for r in day_rows:
+    if r.get("시") is None: continue
+    hm_[str(r["일자"])[:7]][int(r["시"])] += r.get("수량") or 1
+HS = list(range(10, 18))
+hourly_month = []
+for m in sorted(hm_):
+    c = hm_[m]; tot = sum(c.values())
+    if tot < 100: continue
+    row = {"월": str(int(m[5:])) + "월", "합계": tot}
+    for h in HS: row[f"{h}시"] = r2(c[h] / tot * 100)
+    row["12시전"] = r2(sum(v for h, v in c.items() if h < 12) / tot * 100); row["15시후"] = r2(sum(v for h, v in c.items() if h >= 15) / tot * 100)
+    hourly_month.append(row)
+out["hourly_month"] = hourly_month
+rg = collections.defaultdict(lambda: {"판매": 0, "점포": set(), "점포일": set(), "점포판매": collections.Counter()})
+for r in day_rows:
+    s_ = r.get("시군구")
+    if not s_: continue
+    q = r.get("수량") or 1; d = rg[s_]; d["판매"] += q; d["점포"].add(r.get("점포코드")); d["점포일"].add((str(r["일자"]), r.get("점포코드"))); d["점포판매"][r.get("점포코드")] += q
+rtot = sum(v["판매"] for v in rg.values())
+out["region_power"] = [{"시군구": s_, "판매": v["판매"], "비중": r2(v["판매"] / rtot * 100), "점포수": len(v["점포"]), "점포일당": r2(v["판매"] / len(v["점포일"])),
+                       "상위3비중": r2(sum(q for _, q in v["점포판매"].most_common(3)) / v["판매"] * 100)}
+                      for s_, v in sorted(rg.items(), key=lambda x: -x[1]["판매"]) if v["판매"] >= 200]
+
 out["updated"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 json.dump(out, open(os.path.join(DST, "review.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print("review.json:", {k: (len(v) if isinstance(v, list) else "·") for k, v in out.items()})
