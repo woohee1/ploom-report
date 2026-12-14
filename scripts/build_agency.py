@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""2026 결산 · 후킷 뜯어보기 → docs/data/review_hookit.json
+"""2026 결산 · 인력사별 뜯어보기(후킷·토마스·비욘드) → docs/data/review_agency.json
 자료: ref/agent_days(팀·일 판매, 판 날), docs/data/team_day.json(10~12월 활동 기록), docs/data/rows_*.json(내부 판매행),
 보고용 stores.json(2025~2026 점포일), ref/store_master.json(주소), ref/recommend_points.json, ref/ops_2026-*/sv.json·activity.json.
-사용: py -3 scripts/build_hookit.py   (액션에서는 build_review.py 다음에 실행)"""
+사용: py -3 scripts/build_agency.py   (액션에서는 build_review.py 다음에 실행)"""
 import os, re, json, glob, collections, datetime, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); DST = os.path.join(ROOT, "docs", "data"); REF = os.path.join(ROOT, "ref")
 OFF_DIR = os.environ.get("PLOOM_OFFICIAL_DATA", r"C:\Users\VRID\ploom-official\docs\data")
@@ -87,14 +87,33 @@ for m in mon:
             v = sorted(per[k], key=lambda x: x["일자"])[:10]; f10.append(sum(share(x) for x in v) / len(v))
         row[SH[a]] = avg(f10); row[SH[a] + "사람"] = len(ks)
     if any(row[SH[a] + "사람"] for a in AG): out["cohort"].append(row)
-# 후킷 1·2·3팀 월별
-out["team123"] = []
-for t in (1, 2, 3):
+# 인력사별 팀 월별 (팀일 많은 상위 6팀 + 후킷은 1·2·3팀 고정)
+out["team"] = {}
+for a in AG:
+    cnt = collections.Counter(r["팀"] for r in ad if r["인력사"] == a)
+    teams = [1, 2, 3] if a == "후킷" else [t for t, _ in cnt.most_common(6)]
+    rows = []
+    for t in sorted(teams):
+        for m in mon:
+            v = [r for r in ad if r["인력사"] == a and r["팀"] == t and r["일자"][:7] == m]
+            if len(v) < 3: continue
+            c = collections.Counter(p for r in v for p in ppl(r["에이전트"]))
+            rows.append({"팀": f"{t}팀", "월": mlabel(m), "팀일": len(v), "팀일당": avg([r["판매"] for r in v]), "주요인원": " · ".join(p for p, _ in c.most_common(3))})
+    out["team"][SH[a]] = rows
+# 월별 상위 3명 집중도
+out["top3"] = {}
+for a in AG:
+    rows = []
     for m in mon:
-        v = [r for r in ad if r["인력사"] == "후킷" and r["팀"] == t and r["일자"][:7] == m]
-        if len(v) < 3: continue
-        c = collections.Counter(p for r in v for p in ppl(r["에이전트"]))
-        out["team123"].append({"팀": f"{t}팀", "월": mlabel(m), "팀일": len(v), "팀일당": avg([r["판매"] for r in v]), "주요인원": " · ".join(p for p, _ in c.most_common(3))})
+        c = collections.Counter()
+        for r in ad:
+            if r["인력사"] == a and r["일자"][:7] == m:
+                for p in ppl(r["에이전트"]): c[p] += share(r)
+        t = sum(c.values())
+        if t < 30: continue
+        top = c.most_common(3)
+        rows.append({"월": mlabel(m), "판매": round(t), "인원": len(c), "상위3비중": pct(sum(v for _, v in top), t), "상위3": " · ".join(f"{p} {v:.0f}" for p, v in top)})
+    out["top3"][SH[a]] = rows
 # 사람 구조
 pa = L(os.path.join(DST, "plan_agent.json")); agents = pa["agents"] if isinstance(pa, dict) else pa
 out["people"] = []
@@ -103,9 +122,15 @@ for a in AG:
     long = [x for x in v if x["활동일수"] >= 60]
     out["people"].append({"인력사": SH[a], "사람": n, "10일미만": pct(sum(1 for x in d if x < 10), n), "60일이상": sum(1 for x in d if x >= 60), "평균활동일": r1(sum(d) / n),
                           "60일이상일당": r2(sum(x["판매"] for x in long) / max(1, sum(x["활동일수"] for x in long))), "활동중": pct(sum(1 for x in v if x.get("상태") == "활동중"), n)})
-hk = [x for x in agents if x["인력사"] == "후킷"]
-c1 = collections.Counter(x["첫날"][:7] for x in hk); c2 = collections.Counter(x["마지막날"][:7] for x in hk)
-out["hk_flow"] = [{"월": mlabel(m), "신규": c1[m], "마지막활동": c2[m]} for m in sorted(set(c1) | set(c2))]
+out["flow"] = {}
+for a in AG:
+    v = [x for x in agents if x["인력사"] == a]
+    c1 = collections.Counter(x["첫날"][:7] for x in v); c2 = collections.Counter(x["마지막날"][:7] for x in v)
+    out["flow"][SH[a]] = [{"월": mlabel(m), "신규": c1[m], "마지막활동": c2[m]} for m in sorted(set(c1) | set(c2))]
+out["long"] = {}
+for a in AG:
+    v = sorted([x for x in agents if x["인력사"] == a and x["활동일수"] >= 60], key=lambda x: -x["판매"])
+    out["long"][SH[a]] = [{"에이전트": x["에이전트"], "첫날": x["첫날"], "마지막날": x["마지막날"], "활동일수": x["활동일수"], "판매": x["판매"], "일당": x["일당"], "상태": x.get("상태")} for x in v]
 
 # ---- 10~12월 활동 기록 (team_day)
 td = [r for r in unpack(L(os.path.join(DST, "team_day.json"))) if r["일자"]]
@@ -126,20 +151,23 @@ for m in sorted(set(r["mo"] for r in td)):
         if not n: continue
         we = [r for r in v if r["활동종료"]]
         out["ops_month"].append({"월": mlabel(m), "인력사": SH[a], "팀일": n, "팀일당": avg([r["판매"] for r in v]), "0대": pct(sum(1 for r in v if not r["판매"]), n), "종료없음": pct(n - len(we), n), "종료있음일당": avg([r["판매"] for r in we]), "11시이후": pct(sum(1 for r in v if r["st"] and r["st"] >= 11), n)})
-# 후킷 SV별
+# SV별 (인력사별)
 sv10 = []
 for f in sorted(glob.glob(os.path.join(REF, "ops_2026-*", "sv.json"))):
     sv10 += L(f)["rows"]
-out["sv"] = []
-svg = collections.defaultdict(list)
-for r in td:
-    if r["인력사"] == "후킷": svg[r["SV"]].append(r)
-for s, v in sorted(svg.items(), key=lambda x: -(sum(r["판매"] for r in x[1]) / len(x[1]))):
-    if len(v) < 20: continue
-    we = [r for r in v if r["활동종료"]]; c = collections.Counter(r["k"] for r in v if r["k"])
-    iv = [r for r in sv10 if r[1] == "후킷" and r[3] == s]
-    out["sv"].append({"SV": s, "팀일": len(v), "팀일당": avg([r["판매"] for r in v]), "0대": pct(sum(1 for r in v if not r["판매"]), len(v)), "종료없음": pct(len(v) - len(we), len(v)), "종료있음일당": avg([r["판매"] for r in we]),
-                      "11시이후": pct(sum(1 for r in v if r["st"] and r["st"] >= 11), len(v)), "개입": len(iv), "개입후2시간": avg([int(r[8]) for r in iv if str(r[8]).isdigit()]), "권역": " · ".join(k for k, _ in c.most_common(2))})
+out["sv"] = {}
+for a in AG:
+    svg = collections.defaultdict(list)
+    for r in td:
+        if r["인력사"] == a: svg[r["SV"]].append(r)
+    rows = []
+    for s, v in sorted(svg.items(), key=lambda x: -(sum(r["판매"] for r in x[1]) / len(x[1]))):
+        if len(v) < 20: continue
+        we = [r for r in v if r["활동종료"]]; c = collections.Counter(r["k"] for r in v if r["k"])
+        iv = [r for r in sv10 if r[1] == a and r[3] == s]
+        rows.append({"SV": s, "팀일": len(v), "팀일당": avg([r["판매"] for r in v]), "0대": pct(sum(1 for r in v if not r["판매"]), len(v)), "종료없음": pct(len(v) - len(we), len(v)), "종료있음일당": avg([r["판매"] for r in we]),
+                     "11시이후": pct(sum(1 for r in v if r["st"] and r["st"] >= 11), len(v)), "개입": len(iv), "개입후2시간": avg([int(r[8]) for r in iv if str(r[8]).isdigit()]), "권역": " · ".join(k for k, _ in c.most_common(2))})
+    out["sv"][SH[a]] = rows
 # 지역: 후킷 10~12 시군구 vs 2026 연간 vs 2025
 oj = official("stores.json"); od = [r for r in unpack(oj) if r["점포코드"]]
 for r in od: r["k"] = key(r["점포코드"]); r["y"] = str(r["일자"])[:4]; r["mo"] = str(r["일자"])[:7]
@@ -149,36 +177,43 @@ def by_key(rows):
         if r["k"]: d[r["k"]][0] += 1; d[r["k"]][1] += r["판매"]
     return d
 s25 = by_key([r for r in od if r["y"] == "2025"]); s26 = by_key([r for r in od if r["y"] == "2026"])
-hk_td = [r for r in td if r["인력사"] == "후킷"]
-rg = collections.defaultdict(lambda: [0, 0, 0, 0])
-for r in hk_td:
-    if r["k"]: rg[r["k"]][0] += 1; rg[r["k"]][1] += r["판매"]; rg[r["k"]][2] += 1 if r["활동종료"] else 0; rg[r["k"]][3] += r["판매"] if r["활동종료"] else 0
-out["region"] = []
-for k, (n, s, ne, se) in sorted(rg.items(), key=lambda x: -x[1][0])[:12]:
-    out["region"].append({"시군구": k, "후킷팀일": n, "후킷일당": r2(s / n), "종료있음일당": r2(se / ne) if ne else None,
-                          "연간점포일": s26[k][0], "연간일당": r2(s26[k][1] / s26[k][0]) if s26[k][0] else None, "작년점포일": s25[k][0], "작년일당": r2(s25[k][1] / s25[k][0]) if s25[k][0] else None})
-# 후킷 권역 월별 (서남/경기/인천)
-HK = {"서울": ["영등포구", "강서구", "금천구", "구로구", "관악구", "동작구", "양천구"], "경기": ["부천시", "안양시", "군포시", "과천시", "광명시", "안산시", "시흥시", "의왕시"], "인천": ["남동구", "연수구", "미추홀구", "서구", "중구", "동구"]}
-def grp(code):
-    s, g = region(addr.get(code, ""))
-    if s in HK and (g or "").split()[0] in HK[s]: return "서울 서남" if s == "서울" else s
-    return None
-def region_month(rows):
+out["region"] = {}
+for a in AG:
+    rg = collections.defaultdict(lambda: [0, 0, 0, 0])
+    for r in td:
+        if r["인력사"] == a and r["k"]: rg[r["k"]][0] += 1; rg[r["k"]][1] += r["판매"]; rg[r["k"]][2] += 1 if r["활동종료"] else 0; rg[r["k"]][3] += r["판매"] if r["활동종료"] else 0
+    rows = []
+    for k, (n, s, ne, se) in sorted(rg.items(), key=lambda x: -x[1][0])[:12]:
+        rows.append({"시군구": k, "팀일": n, "일당": r2(s / n), "종료있음일당": r2(se / ne) if ne else None,
+                     "연간점포일": s26[k][0], "연간일당": r2(s26[k][1] / s26[k][0]) if s26[k][0] else None, "작년점포일": s25[k][0], "작년일당": r2(s25[k][1] / s25[k][0]) if s25[k][0] else None})
+    out["region"][SH[a]] = rows
+# 시군구 → 주 담당 인력사 (10~12월 팀일 최다)
+own = {}
+kc = collections.defaultdict(collections.Counter)
+for r in td:
+    if r["k"]: kc[r["k"]][r["인력사"]] += 1
+for k, c in kc.items(): own[k] = c.most_common(1)[0][0]
+# 권역 월별: 각 인력사가 주 담당인 시군구의 보고용 점포일을 시도(후킷은 서울 서남·경기·인천)로 묶어 월별
+for r in od:
+    r["own"] = own.get(r["k"]); s_ = (r["k"] or "").split(" ")[0]; r["g"] = ("서울 서남" if s_ == "서울" else s_) if r["own"] == "후킷" else s_
+out["region_month"] = {}; out["ly_month"] = {}
+for a in AG:
+    rows_a = [r for r in od if r["own"] == a and r["y"] == "2026"]
+    groups = [g for g, _ in collections.Counter(r["g"] for r in rows_a).most_common(3)]
     res = []
-    for m in sorted(set(r["mo"] for r in rows)):
-        v = [r for r in rows if r["mo"] == m]; t = len(v)
+    for m in sorted(set(r["mo"] for r in rows_a)):
+        v = [r for r in rows_a if r["mo"] == m]; t = len(v)
         if t < 30: continue
         row = {"월": mlabel(m), "점포일": t, "전체일당": r2(sum(r["판매"] for r in v) / t)}
-        for g in ["서울 서남", "경기", "인천"]:
+        for g in groups:
             w = [r for r in v if r["g"] == g]; row[g + "비중"] = pct(len(w), t); row[g + "일당"] = r2(sum(r["판매"] for r in w) / len(w)) if w else None
         res.append(row)
-    return res
-for r in od: r["g"] = grp(r["점포코드"])
-out["region_month"] = region_month([r for r in od if r["y"] == "2026" and r["g"]])
-out["ly_month"] = []
-for m in sorted(set(r["mo"] for r in od if r["y"] == "2025")):
-    v = [r for r in od if r["mo"] == m]; w = [r for r in v if r["g"] == "서울 서남"]
-    out["ly_month"].append({"월": mlabel(m), "전체점포일": len(v), "전체일당": r2(sum(r["판매"] for r in v) / len(v)), "서남점포일": len(w), "서남일당": r2(sum(r["판매"] for r in w) / len(w)) if w else None})
+    out["region_month"][SH[a]] = {"groups": groups, "rows": res}
+    ly = []
+    for m in sorted(set(r["mo"] for r in od if r["y"] == "2025")):
+        v = [r for r in od if r["mo"] == m]; w = [r for r in v if r["own"] == a]
+        ly.append({"월": mlabel(m), "전체점포일": len(v), "전체일당": r2(sum(r["판매"] for r in v) / len(v)), "구역점포일": len(w), "구역일당": r2(sum(r["판매"] for r in w) / len(w)) if w else None})
+    out["ly_month"][SH[a]] = ly
 # 같은 점포 상반기 비교
 early = collections.defaultdict(lambda: [0, 0])
 for r in od:
@@ -261,5 +296,5 @@ for m in sorted(set(str(r["일자"])[:7] for r in srows if str(r["일자"]).star
         row[SH[a]] = pct(sum(r.get("수량") or 1 for r in v if r["시"] >= 16), t) if t >= 50 else None
     out["late_share"].append(row)
 out["updated"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-json.dump(out, open(os.path.join(DST, "review_hookit.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-print("review_hookit.json:", {k: (len(v) if isinstance(v, list) else "·") for k, v in out.items()})
+json.dump(out, open(os.path.join(DST, "review_agency.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+print("review_agency.json:", {k: (len(v) if isinstance(v, list) else "·") for k, v in out.items()})
