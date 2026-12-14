@@ -42,6 +42,7 @@ jobs:
           python scripts/build_grade.py
           python scripts/build_plan.py
           python scripts/build_review.py
+          python scripts/build_hookit.py
 
       - name: 판매대수 확인 (줄었으면 중단)
         run: |
