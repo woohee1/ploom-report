@@ -46,16 +46,23 @@ month_sv = {}
 for f in sorted(glob.glob(os.path.join(ROOT, "ref", "ops_*", "team_map.json"))):
     mo = os.path.basename(os.path.dirname(f))[4:]
     rows = json.load(open(f, encoding="utf-8"))
-    month_sv[mo] = {int(r[3]): r[2] for r in rows if str(r[3]).strip().isdigit()}
-def sv_of(team, day):
+    month_sv[mo] = {int(r[3]): (r[0], r[2]) for r in rows if str(r[3]).strip().isdigit()}
+def sv_of(team, day, agency=None):
+    # 배정표의 팀이 행의 인력사와 다르면(임시 팀 번호 겹침) 수퍼바이저를 비운다
     if pd.isna(team): return None
     mp = month_sv.get(str(day)[:7])
-    if mp is not None and int(team) in mp: return mp[int(team)]
+    if mp is not None and int(team) in mp:
+        a, sv = mp[int(team)]
+        return sv if (not isinstance(agency, str) or a == agency) else None
+    if isinstance(agency, str) and team_agency.get(int(team)) not in (None, agency): return None
     return team_sv.get(int(team))
 
-def agency_of(t):
+def agency_of(t, day=None):
+    # 그 달 배정표(ref/ops_YYYY-MM)가 있으면 그 달의 인력사, 없으면 지금 배정표. 팀 번호는 달마다 다른 인력사에 쓰일 수 있다.
     if pd.isna(t): return None
     t = int(t)
+    mp = month_sv.get(str(day)[:7]) if day is not None else None
+    if mp is not None and t in mp: return mp[t][0]
     if t in team_agency: return team_agency[t]
     if 901 <= t <= 910: return "비욘드"
     if 911 <= t <= 920: return "토마스컴퍼니"
@@ -93,7 +100,7 @@ s["팀"] = pd.to_numeric(tp.str[0].str.strip(), errors="coerce")
 s["에이전트"] = tp.str[1].str.strip()
 s["수량"] = pd.to_numeric(s["판매수량"], errors="coerce").fillna(0)
 s["스타벅스"] = pd.to_numeric(s["스타벅스 기프트카드 제공 수량"], errors="coerce").fillna(0)
-s["인력사"] = s["팀"].map(agency_of); s["SV"] = [sv_of(tm_, d_) for tm_, d_ in zip(s["팀"], s["일자"])]
+s["인력사"] = [agency_of(tm_, d_) for tm_, d_ in zip(s["팀"], s["일자"])]; s["SV"] = [sv_of(tm_, d_, a_) for tm_, d_, a_ in zip(s["팀"], s["일자"], s["인력사"])]
 s["야간"] = s["팀"] >= 900
 s["고유ID_base"] = s["고유 ID"].astype(str).str.extract(r"^([0-9a-f\-]{36})")[0]
 s = s.rename(columns={"점포 코드":"점포코드"})
@@ -148,7 +155,7 @@ if os.path.exists(longp):
         ltd = ltd[ltd["일자"].str[:7].isin(act_months)]
         sales_td = pd.concat([sales_td, ltd], ignore_index=True)
 ops = ops.merge(sales_td, on=["일자","팀"], how="outer")
-ops["인력사"] = ops["인력사"].fillna(ops["팀"].map(agency_of)); ops["SV"] = [sv_of(tm_, d_) for tm_, d_ in zip(ops["팀"], ops["일자"])]
+ops["인력사"] = ops["인력사"].fillna(pd.Series([agency_of(tm_, d_) for tm_, d_ in zip(ops["팀"], ops["일자"])], index=ops.index)); ops["SV"] = [sv_of(tm_, d_, a_) for tm_, d_, a_ in zip(ops["팀"], ops["일자"], ops["인력사"])]
 ops["판매"] = ops["판매"].fillna(0)
 ops["시간당판매"] = ops["판매"] / ops["활동시간h"]
 ops.to_csv(os.path.join(OUT, "team_day.csv"), index=False, encoding="utf-8-sig")

@@ -42,13 +42,16 @@ if (not os.path.exists(longp) or "--long" in sys.argv) and os.path.exists(lsrc):
     month_sv = {}
     for f in sorted(glob.glob(os.path.join(ROOT, "ref", "ops_*", "team_map.json"))):
         mo = os.path.basename(os.path.dirname(f))[4:]
-        month_sv[mo] = {int(r[3]): r[2] for r in json.load(open(f, encoding="utf-8")) if str(r[3]).strip().isdigit()}
-    def sv_long(day, team):
+        month_sv[mo] = {int(r[3]): (r[0], r[2]) for r in json.load(open(f, encoding="utf-8")) if str(r[3]).strip().isdigit()}
+    def sv_long(day, team, agency):
+        # 배정표의 팀 번호가 다른 인력사 팀이면(임시 팀 번호 겹침) 수퍼바이저를 비운다
         if pd.isna(team) or not isinstance(day, str): return None
-        return month_sv.get(day[:7], {}).get(int(team))
+        a_sv = month_sv.get(day[:7], {}).get(int(team))
+        if not a_sv: return None
+        return a_sv[1] if (not isinstance(agency, str) or a_sv[0] == agency) else None
     lg = pd.DataFrame({
         "일자": L["일자"], "시": pd.to_numeric(L["시"], errors="coerce"), "팀": pd.to_numeric(L["팀"], errors="coerce"),
-        "인력사": L["인력사"], "SV": [sv_long(d, t) for d, t in zip(L["일자"], pd.to_numeric(L["팀"], errors="coerce"))], "점포코드": L["점포코드"], "점포명": L["점포명"], "브랜드": L["점포타입"].map(brand), "구분": L["점포구분"],
+        "인력사": L["인력사"], "SV": [sv_long(d, t, a) for d, t, a in zip(L["일자"], pd.to_numeric(L["팀"], errors="coerce"), L["인력사"])], "점포코드": L["점포코드"], "점포명": L["점포명"], "브랜드": L["점포타입"].map(brand), "구분": L["점포구분"],
         "시도": L["시도"].map(sido), "시군구": L["시군구"].where(L["시도"].map(sido).notna(), None), "색상": L["색상"], "수량": pd.to_numeric(L["수량"], errors="coerce").fillna(0),
         "성별": L["성별"], "연령대": L["연령대"], "사용제품": L["사용제품"].map(first),
         "리필구매": L.apply(lambda r: None if pd.isna(r["리필스틱"]) else (1 if bool(r["리필구매"]) else 0), axis=1),
