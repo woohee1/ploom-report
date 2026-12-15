@@ -90,6 +90,13 @@ ma = local("monthly_agency.json")["rows"]
 yr = collections.defaultdict(lambda: [0, 0])
 for r in ma: yr[r["인력사"]][0] += r["팀일"]; yr[r["인력사"]][1] += r["판매"]
 out["agency_year"] = [{"인력사": a, "팀일": v[0], "판매": v[1], "팀일당": r2(v[1] / v[0])} for a, v in yr.items()]
+# 대표 보고 기준 연간 (docs/data/report_monthly.json)
+_rp = json.load(open(os.path.join(DST, "report_monthly.json"), encoding="utf-8"))["rows"]
+_y = collections.defaultdict(lambda: [0, 0, 0])
+for r in _rp:
+    for a in ["토마스", "비욘드", "후킷"]: _y[a][0] += r["판매"][a]; _y[a][1] += r["구매"][a]; _y[a][2] += r["활동일수"] * r["배정팀"][a]
+out["agency_year_report"] = [{"인력사": a, "판매": v[0], "구매": v[1], "배정팀일": v[2], "배정팀일당": r2(v[0] / v[2])} for a, v in _y.items()]
+out["report_range"] = _rp[0]["월"] + "~" + _rp[-1]["월"] + " (" + _rp[-1]["출처"] + ")"
 best = max(r["팀일평균"] for r in ag); ttd = sum(r["활동팀일"] for r in ag); tsale = sum(r["판매"] for r in ag)
 out["agency_counter"] = {"활동팀일": ttd, "판매": tsale, "최고팀일당": best, "최고수준판매": round(ttd * best), "증가율": r2((ttd * best / tsale - 1) * 100), "필요팀일": round(tsale / best), "절감팀일": ttd - round(tsale / best), "절감율": r2((1 - tsale / best / ttd) * 100)}
 

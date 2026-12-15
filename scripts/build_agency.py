@@ -295,6 +295,20 @@ for m in sorted(set(str(r["일자"])[:7] for r in srows if str(r["일자"]).star
         v = [r for r in srows if r.get("인력사") == a and str(r["일자"])[:7] == m and r.get("시") is not None]; t = sum(r.get("수량") or 1 for r in v)
         row[SH[a]] = pct(sum(r.get("수량") or 1 for r in v if r["시"] >= 16), t) if t >= 50 else None
     out["late_share"].append(row)
+
+# ---- 대표 보고 기준 (docs/data/report_monthly.json): 월별 판매·구매, 배정 팀·일당
+rp = L(os.path.join(DST, "report_monthly.json"))
+out["month_report"] = []; yrp = collections.defaultdict(lambda: [0, 0, 0])
+for r in rp["rows"]:
+    row = {"월": r["월"], "활동일수": r["활동일수"], "출처": r["출처"]}
+    for a in ["토마스", "비욘드", "후킷"]:
+        td = r["활동일수"] * r["배정팀"][a]
+        row[a + "판매"] = r["판매"][a]; row[a + "구매"] = r["구매"][a]; row[a + "배정팀"] = r["배정팀"][a]; row[a + "팀일"] = td; row[a] = r2(r["판매"][a] / td)
+        yrp[a][0] += r["판매"][a]; yrp[a][1] += r["구매"][a]; yrp[a][2] += td
+    out["month_report"].append(row)
+out["year_report"] = [{"인력사": a, "판매": v[0], "구매": v[1], "배정팀일": v[2], "배정팀일당": r2(v[0] / v[2])} for a, v in yrp.items()]
+out["month_report_long"] = [{"월": r["월"], "인력사": a, "팀일당": r[a], "판매": r[a + "판매"]} for r in out["month_report"] for a in ["토마스", "비욘드", "후킷"]]
+
 out["updated"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 json.dump(out, open(os.path.join(DST, "review_agency.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print("review_agency.json:", {k: (len(v) if isinstance(v, list) else "·") for k, v in out.items()})
