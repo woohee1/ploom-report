@@ -307,6 +307,23 @@ for r in rp["rows"]:
         yrp[a][0] += r["판매"][a]; yrp[a][1] += r["구매"][a]; yrp[a][2] += td
     out["month_report"].append(row)
 out["year_report"] = [{"인력사": a, "판매": v[0], "구매": v[1], "배정팀일": v[2], "배정팀일당": r2(v[0] / v[2])} for a, v in yrp.items()]
+# 보고 기준 vs 실판매(세일즈 제출·결제 기준) 월별 비교
+# 실판매는 판매행(rows_*.json, 세일즈 제출)의 수량 합, 실 팀·일당은 판 날 팀·일(agent_days) 기준. 둘의 날짜 범위가 다르면(이번 달) 팀·일당은 비운다.
+_real = collections.defaultdict(lambda: [0, 0, set(), set()])
+for r in srows:
+    k = (mlabel(str(r["일자"])[:7]), SH.get(r["인력사"], r["인력사"])); _real[k][0] += r.get("수량") or 1; _real[k][2].add(str(r["일자"])[:10])
+_ad = collections.defaultdict(lambda: [0, 0, set()])
+for r in ad: k = (mlabel(r["일자"][:7]), SH[r["인력사"]]); _ad[k][0] += r["판매"] or 0; _ad[k][1] += 1; _ad[k][2].add(r["일자"])
+out["month_compare"] = []
+for r in out["month_report"]:
+    row = {"월": r["월"]}
+    for a in ["토마스", "비욘드", "후킷"]:
+        rs = _real.get((r["월"], a), [0])[0]; aq, ad_n, ad_days = _ad.get((r["월"], a), [0, 0, set()])
+        full = ad_n and len(ad_days) >= len(_real.get((r["월"], a), [0, 0, set()])[2]) - 1
+        row[a + "보고"] = r[a + "판매"]; row[a + "실판매"] = rs or None; row[a + "차이"] = (r[a + "판매"] - rs) if rs else None
+        row[a + "보고팀일당"] = r[a]; row[a + "실팀일당"] = r2(aq / ad_n) if full else None
+    out["month_compare"].append(row)
+out["month_compare_long"] = [{"월": r["월"], "인력사": a + " " + k, "판매": r[a + k]} for r in out["month_compare"] for a in ["토마스", "비욘드", "후킷"] for k in ("보고", "실판매") if r[a + k]]
 out["month_report_long"] = [{"월": r["월"], "인력사": a, "팀일당": r[a], "판매": r[a + "판매"]} for r in out["month_report"] for a in ["토마스", "비욘드", "후킷"]]
 
 out["updated"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")

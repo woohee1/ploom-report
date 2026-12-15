@@ -73,7 +73,8 @@
     dash.set('x_rv_pagency', pa);
     dash.set('x_rv_agency', AG.map(r => ({ 인력사: r.인력사, 활동팀일: r.활동팀일, 판매: r.판매, 팀일평균: r.팀일평균, 미판매율: r.미판매율 })));
     dash.set('x_rv_agency_year', R.agency_year); dash.set('x_rv_agency_year_rep', R.agency_year_report || []);
-    dash.set('x_rv_magency_rep', (H && H.month_report_long) || []); dash.set('x_rv_month_rep', (H && H.month_report) || []);
+    dash.set('x_rv_magency_rep', (H && H.month_report_long) || []); dash.set('x_rv_month_rep', (H && H.month_report) || []); dash.set('x_rv_cmp', (H && H.month_compare) || []);
+    ['토마스', '비욘드', '후킷'].forEach(a => dash.set('x_ag_cmp_' + a, ((H && H.month_compare) || []).map(r => ({ 월: r.월, 보고: r[a + '보고'], 실판매: r[a + '실판매'], 차이: r[a + '차이'], 보고팀일당: r[a + '보고팀일당'], 실팀일당: r[a + '실팀일당'] }))));
     const mAg = (dash.data('monthly_agency').data || []).map(r => ({ ...r, 인력사: r.인력사.replace('토마스컴퍼니', '토마스') }));
     dash.set('x_rv_magency', mAg);
     dash.set('x_rv_valid', V);
@@ -130,7 +131,9 @@
         <div class="card"><h3>연간 판매·구매와 배정 팀·일당 (대표 보고 기준, ${R.report_range || ''})</h3>${tbl('x_rv_agency_year_rep', ['인력사', '판매', '구매', '배정팀일', '배정팀일당'], ',,,,.2f', ['인력사', '판매', '구매(인력사)', '배정 팀·일', '배정 팀·일당'])}<p class="muted">판매·구매는 대표 보고표 수치(12월은 운영 시트 입력 누계, 잠정). 배정 팀·일 = 활동일수 × 그 달 배정 팀 수라 빈 날이 들어 있습니다. 결산의 인력사별 수량은 이 기준으로 씁니다.</p></div>
         <div class="card"><h3>월별 인력사 배정 팀·일당 (대, 대표 보고 기준)</h3><div class="legend" data-source="x_rv_magency_rep"><span><i style="background:${dash.colors[0]}"></i>토마스</span><span><i style="background:${dash.colors[1]}"></i>비욘드</span><span><i style="background:${dash.colors[3]}"></i>후킷</span></div><div class="chart" data-draw="line" data-source="x_rv_magency_rep" data-x="월" data-y="팀일당" data-series="인력사" data-order="토마스,비욘드,후킷" data-fmt=".2f"></div></div>
         <div class="card"><h3>월별 판매·구매 (대표 보고 기준)</h3>${tbl('x_rv_month_rep', ['월', '활동일수', '토마스판매', '토마스구매', '비욘드판매', '비욘드구매', '후킷판매', '후킷구매'], ',,,,,,,', ['월', '활동일', '토마스 판매', '구매', '비욘드 판매', '구매', '후킷 판매', '구매'])}<p class="muted">구매는 인력사가 스스로 산 수량입니다. 후킷은 5월·9월에 구매가 판매보다 많았습니다.</p></div>
-        <div class="card"><h3>참고: 연간, 판매가 있었던 팀·일만 (세일즈 제출 기준)</h3>${tbl('x_rv_agency_year', ['인력사', '팀일', '판매', '팀일당'], ',,,.2f', ['인력사', '팀·일', '판매', '팀·일당'])}<p class="muted">세일즈 제출(결제 기준) 자료. 파는 날의 실력은 비슷합니다. 차이는 "빈 날이 얼마나 많으냐"이고, 그건 신입 비율과 이어집니다. 11월 이후 후킷은 세일즈 제출이 보고 수치보다 적습니다.</p></div>
+        <div class="card"><h3>실제 활동 기준 연간 (세일즈 제출·결제, 판매가 있었던 팀·일만)</h3>${tbl('x_rv_agency_year', ['인력사', '팀일', '판매', '팀일당'], ',,,.2f', ['인력사', '팀·일', '판매', '팀·일당'])}<p class="muted">세일즈 사이트에 제출된 건 단위 기록으로, 결제 내역의 판매 수량과 날짜별로 거의 같습니다. 파는 날의 실력은 비슷합니다. 차이는 "빈 날이 얼마나 많으냐"이고, 그건 신입 비율과 이어집니다.</p></div>
+        <div class="card" style="grid-column:1/-1"><h3>월별 판매: 보고 기준 vs 실제 활동 기준 (대)</h3>${tbl('x_rv_cmp', ['월', '토마스보고', '토마스실판매', '토마스차이', '비욘드보고', '비욘드실판매', '비욘드차이', '후킷보고', '후킷실판매', '후킷차이'], ',,,,,,,,,', ['월', '토마스 보고', '실판매', '차이', '비욘드 보고', '실판매', '차이', '후킷 보고', '실판매', '차이'])}<p class="muted">보고 = 대표 보고표(12월은 운영 시트 입력 누계, 잠정). 실판매 = 세일즈 제출(결제 기준). 5~10월은 거의 같고, 4월은 실판매 자료가 4/13~28만 있어 적습니다. 11월 이후 후킷만 보고가 실판매보다 많습니다(11월 +351, 12월 +184). 토마스·비욘드는 12월도 집계 중이라 차이가 납니다.</p></div>
+        <div class="card" style="grid-column:1/-1"><h3>월별 팀·일당: 배정 기준(보고) vs 판 날 기준(실제) (대)</h3>${tbl('x_rv_cmp', ['월', '토마스보고팀일당', '토마스실팀일당', '비욘드보고팀일당', '비욘드실팀일당', '후킷보고팀일당', '후킷실팀일당'], ',.2f,.2f,.2f,.2f,.2f,.2f', ['월', '토마스 배정', '판 날', '비욘드 배정', '판 날', '후킷 배정', '판 날'])}<p class="muted">배정 팀·일당 = 보고 판매 ÷ (활동일수 × 배정 팀 수), 빈 날 포함. 판 날 팀·일당 = 실판매 ÷ 판매가 있었던 팀·일. 둘의 간격이 클수록 빈 날이 많은 달입니다.</p></div>
         <div class="card"><h3>배분이 성과를 따랐다면 (10~11월 어림)</h3><p>세 곳 합계 ${n0(AC.활동팀일)} 팀·일에 ${n0(AC.판매)}대. 전부 ${agBest.인력사.replace('토마스컴퍼니', '토마스')} 수준(${n2(AC.최고팀일당)})이었다면 <b>${n0(AC.최고수준판매)}대(+${n1(AC.증가율)}%)</b>, 또는 같은 판매를 <b>${n0(AC.필요팀일)} 팀·일</b>로 내고 ${n0(AC.절감팀일)} 팀·일(${n1(AC.절감율)}%)을 안 사도 됐습니다.</p><p class="muted">한 인력사가 그만큼 팀을 더 댈 수 있었느냐는 별개입니다. 방향을 보는 숫자입니다.</p></div>
       </div>`,
       ['팀 수 배분이 성과와 무관했습니다. 가장 약한 인력사에 가장 강한 인력사와 거의 같은 팀을 줬습니다.',
@@ -259,7 +262,8 @@
       <h3 style="margin-top:var(--cds-gap-lg)">① 언제 올랐고 언제 꺾였나</h3>
       <div class="grid2">
         <div class="card"><h3>월별 배정 팀·일당, 대표 보고 기준 (대)</h3>${legend3}<div class="chart" data-draw="line" data-source="x_rv_month_rep" data-x="월" data-y="토마스,비욘드,후킷" data-fmt=".2f,.2f,.2f"></div><p class="muted">판매는 대표 보고표(12월은 운영 시트 입력, 잠정), 팀·일은 활동일수 × 배정 팀 수. 빈 날이 들어 있는 값이라 아래 판 날 기준보다 낮습니다.</p></div>
-        <div class="card"><h3>참고: 월별 팀·일당, 판 날 기준 (세일즈 제출)</h3>${legend3}<div class="chart" data-draw="line" data-source="x_ag_month" data-x="월" data-y="토마스,비욘드,후킷" data-fmt=".2f,.2f,.2f"></div><p class="muted">${T.when} 판매가 있었던 팀·일만 센 값이라 빈 날은 들어 있지 않습니다. 이 탭의 사람·팀·점포 단위 수치는 세일즈 제출 자료로만 계산할 수 있어 이 기준입니다.</p></div>
+        <div class="card"><h3>월별 팀·일당, 실제 활동 기준 (세일즈 제출·결제, 판 날) (대)</h3>${legend3}<div class="chart" data-draw="line" data-source="x_ag_month" data-x="월" data-y="토마스,비욘드,후킷" data-fmt=".2f,.2f,.2f"></div><p class="muted">${T.when} 판매가 있었던 팀·일만 센 값이라 빈 날은 들어 있지 않습니다. 이 탭의 사람·팀·점포 단위 수치는 세일즈 제출 자료로만 계산할 수 있어 이 기준입니다.</p></div>
+        <div class="card" style="grid-column:1/-1"><h3>${a} 월별: 보고 기준 vs 실제 활동 기준</h3>${tbl('x_ag_cmp_' + a, ['월', '보고', '실판매', '차이', '보고팀일당', '실팀일당'], ',,,,.2f,.2f', ['월', '보고 판매', '실판매', '차이', '배정 팀·일당(보고)', '판 날 팀·일당(실제)'])}<p class="muted">보고는 대표 보고표(12월은 운영 시트 입력, 잠정), 실판매는 세일즈 제출(결제 기준). 4월 실판매는 4/13~28 자료만 있습니다.</p></div>
         <div class="card"><h3>주별 팀·일당 (대)</h3>${legend3}<div class="chart" data-draw="line" data-source="x_ag_week" data-x="주" data-y="토마스,비욘드,후킷" data-fmt=".2f,.2f,.2f"></div></div>
         <div class="card"><h3>9월 재확대 때 누가 들어왔나 (9월 활동자, 개인 일당)</h3>${tbl('x_ag_sep', ['인력사', '구분', '사람', '활동일', '개인일당'], ',,,,.2f', ['인력사', '구분', '사람', '활동일', '개인 일당'])}<p class="muted">${T.sep}</p></div>
         <div class="card"><h3>입사 월별 첫 10일 개인 일당 (대)</h3>${tbl('x_ag_cohort', ['입사월', '토마스', '토마스사람', '비욘드', '비욘드사람', '후킷', '후킷사람'], ',.2f,,.2f,,.2f,', ['입사 월', '토마스', '명', '비욘드', '명', '후킷', '명'])}</div>
