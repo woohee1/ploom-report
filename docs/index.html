@@ -251,12 +251,12 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
     </div>
   </div>
   <div class="panel" id="p-overview" hidden>
-  <p class="lead" data-read lang="ko">4월 13일부터 11월 16일까지 <b data-draw="num" data-source="summary_all" data-field="운영일수" data-row="0">—</b>일 동안 <b data-draw="num" data-source="summary_all" data-field="총판매" data-row="0">—</b>대를 팔았습니다. 월 판매는 2,300~3,000대 사이를 오갔지만 팀 하나가 하루에 파는 수는 4월 <b data-draw="num" data-source="monthly" data-field="팀일당" data-where="월=4월" data-fmt=".2f">—</b>대에서 10월 <b data-draw="num" data-source="monthly" data-field="팀일당" data-where="월=10월" data-fmt=".2f">—</b>대로 꾸준히 내려왔습니다.</p>
+  <p class="lead" data-read lang="ko">4월 13일부터 <span data-range="end">11월 16일</span>까지 <b data-draw="num" data-source="summary_all" data-field="운영일수" data-row="0">—</b>일 동안 <b data-draw="num" data-source="summary_all" data-field="총판매" data-row="0">—</b>대를 팔았습니다. 월 판매는 2,300~3,000대 사이를 오갔지만 팀 하나가 하루에 파는 수는 4월 <b data-draw="num" data-source="monthly" data-field="팀일당" data-where="월=4월" data-fmt=".2f">—</b>대에서 10월 <b data-draw="num" data-source="monthly" data-field="팀일당" data-where="월=10월" data-fmt=".2f">—</b>대까지 내려왔다가, 12월(진행 중) <b data-draw="num" data-source="monthly" data-field="팀일당" data-where="월=12월" data-fmt=".2f">—</b>대로 조금 올라왔습니다.</p>
 
   <section class="ov" id="overview">
-    <div class="hero"><div class="hero-top"><b>4~11월 누적</b><span><a href="#nov-intro" style="color:inherit">이번 달만 보려면 11월 상세 →</a></span></div>
+    <div class="hero"><div class="hero-top"><b>4월~<span data-range="endmon">11월</span> 누적</b><span><a href="#nov-intro" style="color:inherit">이번 달만 보려면 11월 상세 →</a></span></div>
       <div class="hero-stats">
-        <div><div class="k">전체 판매 <small>4/13~11/16</small></div><div class="v"><span data-draw="num" data-source="summary_all" data-field="총판매" data-row="0">—</span><span class="u">대</span></div></div>
+        <div><div class="k">전체 판매 <small>4/13~<span data-range="endshort">11/16</span></small></div><div class="v"><span data-draw="num" data-source="summary_all" data-field="총판매" data-row="0">—</span><span class="u">대</span></div></div>
         <div><div class="k">운영 일수</div><div class="v"><span data-draw="num" data-source="summary_all" data-field="운영일수" data-row="0">—</span><span class="u">일</span></div></div>
         <div><div class="k">하루 평균 판매</div><div class="v"><span data-draw="num" data-source="ov_summary" data-field="일평균" data-row="0" data-fmt=".0f">—</span><span class="u">대</span></div></div>
         <div><div class="k">팀·일당 판매 <small>판매 팀·일 기준</small></div><div class="v"><span data-draw="num" data-source="summary_all" data-field="팀일당전체" data-row="0" data-fmt=".2f">—</span><span class="u">대</span></div></div>
@@ -316,7 +316,7 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
       <div class="chart" data-draw="line" data-source="monthly" data-x="월" data-y="일평균,스타벅스건당" data-scale="1,50" data-fmt=".0f,.2f"></div>
       <p class="muted">카드 건당 수는 같은 눈금에 보이도록 50배로 그렸습니다. 값 표시는 원래 수치입니다.</p>
     </div>
-    <div class="card"><h3>일자별 판매 (대, 136일)</h3>
+    <div class="card"><h3>일자별 판매 (대, 4월부터 현재까지)</h3>
       <div class="chart" data-draw="line" data-source="daily_all" data-x="일자" data-y="판매" data-xfmt="date" data-dots="0"></div>
     </div>
   </div>
@@ -495,7 +495,7 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
 
   <details><summary>데이터 범위와 주의할 점</summary>
     <ul>
-      <li>4~11월 장기 분석: "폼즈" 압축 파일의 인력사별 데일리 엑셀 136일분(4월 13일~11월 16일, 19,719건 20,041대). 같은 날짜 파일이 여럿이면 최종·수정·v1 순으로 하나만 썼습니다. 7월 통합본 파일은 일자 파일과 겹쳐 제외했습니다.</li>
+      <li>4~11월 장기 분석: "폼즈" 압축 파일의 인력사별 데일리 엑셀 136일분(4월 13일~11월 16일, 19,719건 20,041대). 같은 날짜 파일이 여럿이면 최종·수정·v1 순으로 하나만 썼습니다. 7월 통합본 파일은 일자 파일과 겹쳐 제외했습니다. 11월 17일부터는 세일즈 제출 시트(매일 갱신)를 이어 붙여 장기 집계를 만든다(scripts/export_long.py). 에이전트 수·20일 이상 활동 에이전트는 폼즈 통합표 기준 그대로.</li>
       <li>엑셀 열 이름이 월마다 달라 이름 안의 핵심 단어로 맞췄습니다. 성별·연령·사용 제품은 8월부터, 리필스틱은 8월부터 기록이 있습니다. 활동 기록(활동시작·이동)은 11월만 있어 장기 분석의 팀·일은 "판매가 1건이라도 있는 팀·일"입니다.</li>
       <li>방문 점포 미판매율은 엑셀의 방문 점포 목록 시트(판매 0 포함, 4월 말부터)로 계산했습니다. 4월은 자료가 적어 뺐습니다.</li>
       <li>점포 코드가 비어 "흡연구역"으로만 적힌 판매 483대는 점포 분석에서 제외했습니다.</li>
@@ -834,6 +834,6 @@ showPanel();
 let _rt; addEventListener('resize', () => { clearTimeout(_rt); _rt = setTimeout(() => dash.render(), 150); });
 </script>
 <script src="explore.js?v=6"></script>
-<script src="explore2.js?v=7"></script><script src="explore3.js?v=2"></script><script src="explore4.js?v=4"></script><script src="explore5.js?v=1"></script><script src="explore6.js?v=2"></script><script src="explore7.js?v=11"></script>
+<script src="explore2.js?v=8"></script><script src="explore3.js?v=2"></script><script src="explore4.js?v=4"></script><script src="explore5.js?v=1"></script><script src="explore6.js?v=2"></script><script src="explore7.js?v=11"></script>
 </body>
 </html>

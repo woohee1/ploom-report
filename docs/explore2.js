@@ -18,6 +18,9 @@
     // 한눈에 보기: 누적 지표
     const rf = R.filter(r => r.리필구매 != null), rj = R.filter(r => r.회원가입 != null);
     dash.set('ov_summary', [{ 판매: sum(R, r => r.수량), 일수: uniq(R, r => r.일자), 일평균: R.length ? sum(R, r => r.수량) / uniq(R, r => r.일자) : null, 리필동반율: rf.length ? r2(rf.filter(r => r.리필구매 === 1).length / rf.length * 100) : null, 회원가입률: rj.length ? r2(rj.filter(r => r.회원가입 === 1).length / rj.length * 100) : null }]);
+    // 기간 표시: 자료의 마지막 날짜
+    if (R.length) { const end = R.map(r => r.일자).reduce((a, b) => a > b ? a : b), mm = parseInt(end.slice(5, 7), 10), dd = parseInt(end.slice(8, 10), 10);
+      document.querySelectorAll('[data-range]').forEach(el => { el.textContent = { end: `${mm}월 ${dd}일`, endmon: `${mm}월`, endshort: `${mm}/${dd}` }[el.dataset.range] || el.textContent; }); }
     const sh = (id, key, keyf, top) => { let a = [...group(R.filter(r => keyf(r)), keyf)].map(([k, g]) => ({ [key]: k, 판매: sum(g, r => r.수량) })).sort((x, y) => y.판매 - x.판매); if (top && a.length > top) a = a.slice(0, top - 1).concat([{ [key]: '기타', 판매: sum(a.slice(top - 1), r => r.판매) }]); dash.set(id, a); };
     sh('ov_agency', '인력사', r => r.인력사); sh('ov_color', '색상', r => r.색상, 5); sh('ov_product', '사용제품', r => r.사용제품, 5);
     dash.set('ov_hourly', [...group(R.filter(r => r.시 != null && r.시 >= 9 && r.시 <= 19), r => +r.시)].sort((a, b) => a[0] - b[0]).map(([h, g]) => ({ 시간: h, 판매: sum(g, r => r.수량) })));
