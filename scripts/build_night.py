@@ -70,7 +70,7 @@ def normalize(L, S):
                           "구분": s(r[col(S, "점포 구분")]) or None, "점포코드": s(r[col(S, "점포 코드")]) or None, "브랜드": s(r[col(S, "점포 타입")]) or None, "점포명": s(r[col(S, "점포명")]) or None,
                           "경로": s(r[col(S, "판매 경로")]) or None, "색상": s(r[col(S, "디바이스 색상")]) or None, "수량": num(r[col(S, "판매수량")]),
                           "회원가입": yn(r[col(S, "회원가입 여부")], "완료"), "카카오": yn(r[col(S, "카카오플러스친구 추가 완료 여부")], "완료"),
-                          "기프트": num(r[col(S, "스타벅스 기프트카드 제공 수량")]), "리필": yn(r[col(S, "리필스틱 구매 여부")], "구매"), "성별": s(r[col(S, "구매자 성별")]) or None, "연령대": s(r[col(S, "구매자 연령대")]) or None,
+                          "기프트": sum(num(r[c_]) for c_ in [col(S, "스타벅스 기프트카드 제공 수량", "Gift Card Qty(starbucks)"), col(S, "Gift Card Qty(CVS)")] if c_ is not None), "리필": yn(r[col(S, "리필스틱 구매 여부")], "구매"), "성별": s(r[col(S, "구매자 성별")]) or None, "연령대": s(r[col(S, "구매자 연령대")]) or None,
                           "사용제품": s(r[col(S, "구매자 사용 제품")]) or None, "리필종류": s(r[col(S, "리필스틱 종류")]) or None, "패널": panel(S, r)})
     return sales, log
 

@@ -11,24 +11,39 @@ OUT = os.path.join(D, "out"); os.makedirs(OUT, exist_ok=True)
 
 def load_parts(stem):
     # work/data/<stem>*.json (이번 달 시트) + ref/ops_YYYY-MM/<stem>.json (지난달 운영 시트 보관본)
+    # 파일마다 머리글이 다를 수 있어(12/22 사은품 열이 '스타벅스 기프트카드 제공 수량' → 'Gift Card Qty(starbucks)'·'Gift Card Qty(CVS)') 열 이름 기준으로 합친다.
     files = sorted(glob.glob(os.path.join(D, stem + "*.json"))) + sorted(glob.glob(os.path.join(ROOT, "ref", "ops_*", stem + ".json")))
-    header, rows = None, []
+    parts = []
     for f in files:
         j = json.load(open(f, encoding="utf-8"))
+        header, rows = None, []
         if isinstance(j, dict):
-            header = header or j.get("header"); rows += j.get("rows", [])
+            header = j.get("header"); rows = j.get("rows", [])
         elif isinstance(j, list):
-            if header is None and j and isinstance(j[0], list) and j[0] and "날짜" in "".join(map(str, j[0])):
-                header = j[0]; rows += j[1:]
+            if j and isinstance(j[0], list) and j[0] and "날짜" in "".join(map(str, j[0])):
+                header = j[0]; rows = j[1:]
             else:
-                rows += j
-    if header is None: raise SystemExit("header missing: " + stem)
-    rows = [r["value"] if isinstance(r, dict) else r for r in rows]
-    header = header["value"] if isinstance(header, dict) else header
-    w = len(header)
-    rows = [r + [""] * (w - len(r)) if len(r) < w else r[:w] for r in rows if any(str(c).strip() for c in r)]
-    df = pd.DataFrame(rows, columns=header)
+                rows = j
+        if header is None:
+            if parts: header = list(parts[-1].columns)
+            else: raise SystemExit("header missing: " + f)
+        rows = [r["value"] if isinstance(r, dict) else r for r in rows]
+        header = header["value"] if isinstance(header, dict) else header
+        header = [GIFT_RENAME.get(str(h).strip(), str(h).strip()) for h in header]
+        w = len(header)
+        rows = [r + [""] * (w - len(r)) if len(r) < w else r[:w] for r in rows if any(str(c).strip() for c in r)]
+        if rows: parts.append(pd.DataFrame(rows, columns=header))
+    if not parts: raise SystemExit("no rows: " + stem)
+    if len(parts) == 1: return parts[0]
+    try:
+        df = pd.concat(parts, ignore_index=True, sort=False)
+    except pd.errors.InvalidIndexError:   # 머리글에 같은 이름이 둘 있는 탭(활동이동로그 등)은 열 순서 기준으로 합친다
+        h0 = list(parts[0].columns)
+        df = pd.concat([pd.DataFrame(p_.values, columns=h0) if len(p_.columns) == len(h0) else p_ for p_ in parts], ignore_index=True, sort=False)
     return df
+
+# 사은품 열 이름 정리: 12/22부터 통합본·야간 탭이 스타벅스·편의점 쿠폰 두 열로 나뉨
+GIFT_RENAME = {"스타벅스 기프트카드 제공 수량": "사은품 스타벅스", "Gift Card Qty(starbucks)": "사은품 스타벅스", "Gift Card Qty(CVS)": "사은품 쿠폰"}
 
 def kdate(s):
     s = str(s).strip()
@@ -99,7 +114,11 @@ tp = s["팀 · 판매 에이전트"].astype(str).str.split("·", n=1)
 s["팀"] = pd.to_numeric(tp.str[0].str.strip(), errors="coerce")
 s["에이전트"] = tp.str[1].str.strip()
 s["수량"] = pd.to_numeric(s["판매수량"], errors="coerce").fillna(0)
-s["스타벅스"] = pd.to_numeric(s["스타벅스 기프트카드 제공 수량"], errors="coerce").fillna(0)
+for c_ in ["사은품 스타벅스", "사은품 쿠폰", "리필스틱 종류"]:
+    if c_ not in s.columns: s[c_] = None
+s["스타벅스단독"] = pd.to_numeric(s["사은품 스타벅스"], errors="coerce").fillna(0)
+s["쿠폰"] = pd.to_numeric(s["사은품 쿠폰"], errors="coerce").fillna(0)
+s["스타벅스"] = s["스타벅스단독"] + s["쿠폰"]   # '스타벅스' 열은 사은품 지급 수량(스타벅스+편의점 쿠폰). 12/14부터 쿠폰, 12/21부터 일부 팀 스타벅스
 s["인력사"] = [agency_of(tm_, d_) for tm_, d_ in zip(s["팀"], s["일자"])]; s["SV"] = [sv_of(tm_, d_, a_) for tm_, d_, a_ in zip(s["팀"], s["일자"], s["인력사"])]
 s["야간"] = s["팀"] >= 900
 s["고유ID_base"] = s["고유 ID"].astype(str).str.extract(r"^([0-9a-f\-]{36})")[0]
