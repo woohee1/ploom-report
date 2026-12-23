@@ -131,8 +131,7 @@ MOVE = ["0회", "1회", "2회 이상"]
 ops["move"] = sorted(stat_rows(lambda r: MOVE[0] if not r["이동"] else MOVE[1] if r["이동"] == 1 else MOVE[2], "구간"), key=lambda x: MOVE.index(x["구간"]))
 STORES = ["1곳", "2곳", "3곳 이상"]
 ops["stores"] = sorted(stat_rows(lambda r: None if not r["방문점포"] else STORES[0] if r["방문점포"] == 1 else STORES[1] if r["방문점포"] == 2 else STORES[2], "구간"), key=lambda x: STORES.index(x["구간"]))
-HOURS = ["5시간 미만", "5~6시간", "6~7시간", "7시간 이상"]
-ops["hours"] = sorted(stat_rows(lambda r: None if r["활동시간"] is None else HOURS[0] if r["활동시간"] < 5 else HOURS[1] if r["활동시간"] < 6 else HOURS[2] if r["활동시간"] < 7 else HOURS[3], "구간"), key=lambda x: HOURS.index(x["구간"]))
+# 활동 시간은 시작 시각에 따라 6.5시간으로 정해져 있어 구간 분석을 하지 않는다 (2026-12-23)
 ops["month"] = sorted(stat_rows(lambda r: r["일자"][:7], "월"), key=lambda x: x["월"])
 FIRST = ["11시 전", "11~12시대", "13~14시대", "15시 이후", "판매 없음"]
 fc = collections.Counter(); cut = {12: collections.defaultdict(list), 14: collections.defaultdict(list)}; hour = collections.Counter()

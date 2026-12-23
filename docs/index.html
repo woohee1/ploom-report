@@ -417,8 +417,8 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
   <h2 id="finding-agency">1. 인력사와 수퍼바이저에 따라 성과 편차가 매우 크다</h2>
   <p data-read lang="ko">토마스컴퍼니는 활동 팀·일당 <b data-draw="num" data-source="agency" data-field="팀일평균" data-where="인력사=토마스컴퍼니" data-fmt=".2f">—</b>대, 비욘드 <b data-draw="num" data-source="agency" data-field="팀일평균" data-where="인력사=비욘드" data-fmt=".2f">—</b>대, 후킷 <b data-draw="num" data-source="agency" data-field="팀일평균" data-where="인력사=후킷" data-fmt=".2f">—</b>대입니다. 후킷은 활동을 등록한 날의 <b data-draw="num" data-source="agency" data-field="미판매율" data-where="인력사=후킷" data-fmt=".0f">—</b>%가 미판매였습니다. 수퍼바이저 단위로 보면 같은 인력사 안에서도 10배 넘게 갈립니다.</p>
   <div class="card"><h3>인력사 요약</h3>
-    <div class="tw"><table data-source="agency" data-row-key="인력사"><thead><tr><th data-field="인력사">인력사</th><th class="n" data-field="판매">판매(대)</th><th class="n" data-field="팀수">판매 팀수</th><th class="n" data-field="활동팀일">활동 팀·일</th><th class="n" data-field="팀일평균">팀·일 평균</th><th class="n" data-field="미판매율">미판매율(%)</th><th class="n" data-field="평균활동시간">평균 활동(시간)</th></tr></thead>
-    <tbody data-draw="tbl" data-cols="인력사,판매,팀수,활동팀일,팀일평균,미판매율,평균활동시간" data-fmts=",,,,.2f,.1f,.1f"></tbody></table></div>
+    <div class="tw"><table data-source="agency" data-row-key="인력사"><thead><tr><th data-field="인력사">인력사</th><th class="n" data-field="판매">판매(대)</th><th class="n" data-field="팀수">판매 팀수</th><th class="n" data-field="활동팀일">활동 팀·일</th><th class="n" data-field="팀일평균">팀·일 평균</th><th class="n" data-field="미판매율">미판매율(%)</th></tr></thead>
+    <tbody data-draw="tbl" data-cols="인력사,판매,팀수,활동팀일,팀일평균,미판매율" data-fmts=",,,,.2f,.1f"></tbody></table></div>
   </div>
   <div class="card" style="margin-top:var(--cds-gap-md)"><h3>수퍼바이저별 활동 팀·일당 평균 판매 (대)</h3>
     <div class="chart" data-draw="hbar" data-source="sv" data-label="SV" data-label2="인력사" data-value="팀일평균" data-fmt=".2f" data-sub="미판매율" data-subfmt=".0f" data-subunit="% 미판매"></div>
@@ -469,11 +469,11 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
   <div class="card"><div class="tw"><table data-source="insight" data-row-key="항목,값"><thead><tr><th data-field="항목">항목</th><th data-field="값">값</th><th class="n" data-field="점포수">점포수</th><th class="n" data-field="판매">판매</th><th class="n" data-field="점포당판매">점포당 판매</th></tr></thead>
     <tbody data-draw="tbl" data-cols="항목,값,점포수,판매,점포당판매" data-fmts=",,,,.2f"></tbody></table></div></div>
 
-  <h2 id="ops">6. 이동과 활동 시간</h2>
-  <p data-read lang="ko">하루에 점포를 한 번이라도 옮긴 팀·일은 <b data-draw="num" data-source="ops" data-field="팀일평균" data-where="구간=1회 이동" data-fmt=".2f">—</b>대, 두 번 이상은 <b data-draw="num" data-source="ops" data-field="팀일평균" data-where="구간=2회 이상" data-fmt=".2f">—</b>대로, 머무른 팀·일(<b data-draw="num" data-source="ops" data-field="팀일평균" data-where="구간=이동 없음" data-fmt=".2f">—</b>대)보다 높습니다. 그런데 이동 자체가 전체 팀·일의 12%에 그칩니다. 안 팔리는 자리에서 버티는 날이 많다는 뜻입니다. 이동 사유의 절반 이상이 "유동인구 부족"입니다. 활동 시간은 7~8시간대가 가장 좋고, 그 이상은 오히려 낮습니다(표본 10건).</p>
+  <h2 id="ops">6. 이동</h2>
+  <p data-read lang="ko">하루에 점포를 한 번이라도 옮긴 팀·일은 <b data-draw="num" data-source="ops" data-field="팀일평균" data-where="구간=1회 이동" data-fmt=".2f">—</b>대, 두 번 이상은 <b data-draw="num" data-source="ops" data-field="팀일평균" data-where="구간=2회 이상" data-fmt=".2f">—</b>대로, 머무른 팀·일(<b data-draw="num" data-source="ops" data-field="팀일평균" data-where="구간=이동 없음" data-fmt=".2f">—</b>대)보다 높습니다. 그런데 이동 자체가 전체 팀·일의 12%에 그칩니다. 안 팔리는 자리에서 버티는 날이 많다는 뜻입니다. 이동 사유의 절반 이상이 "유동인구 부족"입니다.</p>
   <div class="grid2">
-    <div class="card"><h3>이동 횟수·활동 시간 구간별 하루 평균 판매 (대)</h3>
-      <div class="chart" data-draw="hbar" data-source="ops" data-label="구간" data-label2="항목" data-value="팀일평균" data-fmt=".2f" data-sub="팀일"></div>
+    <div class="card"><h3>이동 횟수 구간별 하루 평균 판매 (대)</h3>
+      <div class="chart" data-draw="hbar" data-source="ops" data-label="구간" data-value="팀일평균" data-fmt=".2f" data-sub="팀일"></div>
     </div>
     <div class="card"><h3>점포 이동 사유 (건)</h3>
       <div class="chart" data-draw="hbar" data-source="move_reason" data-label="사유" data-value="건수"></div>
@@ -517,7 +517,7 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
       <li>점포 코드가 비어 "흡연구역"으로만 적힌 판매 483대는 점포 분석에서 제외했습니다.</li>
       <li>추천 목록은 지도 앱의 추천 포인트 파일 기준이며 실적 기반 690곳(마지막 판매일 4월~11월 11일)과 입지 기반 807곳으로 나뉩니다. B절의 "11월 전 확정" 구분은 실적 기반 점포의 마지막 판매일이 10월 31일 이전인지로 나눴습니다.</li>
       <li>판매: 통합본 시트 "11월 세일즈 제출" 1,748건(색상별로 나뉜 행 포함, 수량 합 1,801대). 야간팀 판매는 별도 야간 파일에 있어 포함하지 않았습니다.</li>
-      <li>활동: 개편본 시트 "활동이동로그" 2,550건. 활동시작 기록이 있는 팀·일만 "활동 팀·일"로 셌습니다. 활동종료 기록이 없는 팀·일(약 3분의 1)은 활동 시간 계산에서 빠집니다.</li>
+      <li>활동: 개편본 시트 "활동이동로그" 2,550건. 활동시작 기록이 있는 팀·일만 "활동 팀·일"로 셌습니다. 활동 시간은 시작 시각에 따라 6.5시간으로 정해져 있어(10시 시작은 16시 30분, 11시 시작은 17시 30분 종료) 종료 기록과 활동 시간 길이는 분석에 쓰지 않습니다.</li>
       <li>인력사·수퍼바이저: 팀배정 시트 기준. 비욘드 82번 이후 팀은 배정표에 없어 팀 번호 범위로 비욘드에 넣었습니다.</li>
       <li>추천 점포: 지도 앱의 추천 포인트 1,497곳. 판매가 발생한 423개 점포 중 203곳이 추천 목록에 있습니다.</li>
       <li>점포 인사이트: 판매 점포의 83%에 기록이 있습니다. 값은 자유 입력이라 비슷한 뜻의 항목이 여러 이름으로 나뉘어 있습니다.</li>
@@ -849,7 +849,7 @@ showPanel();
 
 let _rt; addEventListener('resize', () => { clearTimeout(_rt); _rt = setTimeout(() => dash.render(), 150); });
 </script>
-<script src="explore.js?v=6"></script>
-<script src="explore2.js?v=8"></script><script src="explore3.js?v=2"></script><script src="explore4.js?v=4"></script><script src="explore5.js?v=1"></script><script src="explore6.js?v=2"></script><script src="explore7.js?v=11"></script>
+<script src="explore.js?v=7"></script>
+<script src="explore2.js?v=9"></script><script src="explore3.js?v=2"></script><script src="explore4.js?v=4"></script><script src="explore5.js?v=1"></script><script src="explore6.js?v=2"></script><script src="explore7.js?v=12"></script>
 </body>
 </html>

@@ -105,9 +105,8 @@ save("recommend_cov", cov, "recommend_points.json, sales_merged.csv, activity_cl
 # 11 운영 구간
 oa["이동구간"] = pd.cut(oa["이동횟수"], [-1,0,1,99], labels=["이동 없음","1회 이동","2회 이상"])
 g = oa.groupby("이동구간", observed=True).agg(팀일=("판매","size"), 팀일평균=("판매","mean")).reset_index().rename(columns={"이동구간":"구간"}); g["항목"]="점포 이동"
-oa["활동구간"] = pd.cut(oa["활동시간h"], [0,6,7,8,24], labels=["6시간 미만","6~7시간","7~8시간","8시간 이상"])
-g2 = oa[oa["활동시간h"].notna()].groupby("활동구간", observed=True).agg(팀일=("판매","size"), 팀일평균=("판매","mean")).reset_index().rename(columns={"활동구간":"구간"}); g2["항목"]="활동 시간"
-save("ops", pd.concat([g,g2])[["항목","구간","팀일","팀일평균"]], "team_day.csv")
+# 활동 시간은 시작 시각에 따라 6.5시간으로 정해져 있어 구간 분석을 하지 않는다 (2026-12-23)
+save("ops", g[["항목","구간","팀일","팀일평균"]], "team_day.csv")
 
 # 12 이동 사유
 mv = a[a["기록구분"]=="점포이동"]["이동사유"].fillna("미기재").value_counts().reset_index(); mv.columns = ["사유","건수"]

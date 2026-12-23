@@ -114,7 +114,7 @@
     const vn = visitDepth(Rn); out.revisit = []; for (let n = 1; n <= 5; n++) if (vn[n]) out.revisit.push({ 방문차수: n, 점포일: vn[n].length, 일평균: r2(vn[n].reduce((a, c) => a + c, 0) / vn[n].length) });
     if (TDn.length) {
       const bucket = (rows, f, labels, item) => labels.map(([lab, test]) => { const g = rows.filter(r => test(f(r))); return g.length ? { 항목: item, 구간: lab, 팀일: g.length, 팀일평균: r2(sum(g, r => r.판매) / g.length) } : null; }).filter(Boolean);
-      out.ops = bucket(TDn, r => +r.이동, [['이동 없음', v => v === 0], ['1회 이동', v => v === 1], ['2회 이상', v => v >= 2]], '점포 이동').concat(bucket(TDn.filter(r => r.활동시간 != null), r => +r.활동시간, [['6시간 미만', v => v < 6], ['6~7시간', v => v >= 6 && v < 7], ['7~8시간', v => v >= 7 && v < 8], ['8시간 이상', v => v >= 8]], '활동 시간'));
+      out.ops = bucket(TDn, r => +r.이동, [['이동 없음', v => v === 0], ['1회 이동', v => v === 1], ['2회 이상', v => v >= 2]], '점포 이동');
       out.zero_teams = [...group(TDn, r => r.인력사 + '|' + r.팀)].map(([k, g]) => ({ 인력사: g[0].인력사, 팀: +g[0].팀, 활동일수: g.length, 판매: sum(g, r => r.판매) })).filter(r => r.활동일수 >= 4 && r.판매 === 0).sort((a, b) => a.인력사 < b.인력사 ? -1 : a.인력사 > b.인력사 ? 1 : a.팀 - b.팀);
     }
     if (ACn.length) out.move_reason = [...group(ACn.filter(r => r.기록 === '점포이동'), r => r.이동사유 || '미기재')].map(([k, g]) => ({ 사유: k, 건수: g.length })).sort((a, b) => b.건수 - a.건수).slice(0, 8);
@@ -201,7 +201,6 @@
           <div><div class="k">미판매 일</div><div class="v"><span data-draw="num" data-source="x_team_sum" data-field="미판매일" data-row="0">—</span><span class="u">일</span></div></div>
           <div><div class="k">판매 점포</div><div class="v"><span data-draw="num" data-source="x_team_sum" data-field="판매점포수" data-row="0">—</span><span class="u">곳</span></div></div>
           <div><div class="k">점포 이동</div><div class="v"><span data-draw="num" data-source="x_team_sum" data-field="이동" data-row="0">—</span><span class="u">회</span></div></div>
-          <div><div class="k">평균 활동 시간</div><div class="v"><span data-draw="num" data-source="x_team_sum" data-field="평균활동시간" data-row="0" data-fmt=".1f">—</span><span class="u">시간</span></div></div>
         </div></div>
       <div class="grid3">
         <div class="card"><h3>일자별 판매 (대)</h3><div class="chart" data-draw="line" data-source="x_team_daily" data-x="일자" data-y="판매" data-xfmt="date"></div></div>
@@ -210,8 +209,8 @@
       </div>
       <div class="live-grid" style="margin-top:var(--cds-gap-md)">
         <div class="live-main">
-          <div class="card"><h3>활동 일지 (활동 기록이 있는 달)</h3><div class="tw"><table data-source="x_team_days" data-row-key="일자"><thead><tr><th data-field="일자">일자</th><th data-field="요일">요일</th><th data-field="활동시작">시작</th><th data-field="활동종료">종료</th><th class="n" data-field="활동시간">활동 시간</th><th data-field="시작점포">시작 점포</th><th class="n" data-field="방문점포">방문 점포</th><th class="n" data-field="이동">이동</th><th class="n" data-field="판매">판매</th></tr></thead>
-            <tbody data-draw="tbl" data-cols="일자,요일,활동시작,활동종료,활동시간,시작점포,방문점포,이동,판매" data-fmts=",,,,.1f,,,,"></tbody></table></div></div>
+          <div class="card"><h3>활동 일지 (활동 기록이 있는 달)</h3><div class="tw"><table data-source="x_team_days" data-row-key="일자"><thead><tr><th data-field="일자">일자</th><th data-field="요일">요일</th><th data-field="활동시작">시작</th><th data-field="시작점포">시작 점포</th><th class="n" data-field="방문점포">방문 점포</th><th class="n" data-field="이동">이동</th><th class="n" data-field="판매">판매</th></tr></thead>
+            <tbody data-draw="tbl" data-cols="일자,요일,활동시작,시작점포,방문점포,이동,판매" data-fmts=",,,,,,"></tbody></table></div></div>
           <div class="card"><h3>점포별 판매</h3><div class="tw"><table data-source="x_team_stores" data-row-key="점포코드"><thead><tr><th data-field="점포명">점포</th><th data-field="브랜드">브랜드</th><th data-field="구분">구분</th><th data-field="시군구">지역</th><th class="n" data-field="판매">판매</th><th class="n" data-field="판매일수">판매일</th><th class="n" data-field="일당">일당</th></tr></thead>
             <tbody data-draw="tbl" data-cols="점포명,브랜드,구분,시군구,판매,판매일수,일당" data-fmts=",,,,,,.2f"></tbody></table></div></div>
         </div>
