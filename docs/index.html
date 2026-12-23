@@ -517,7 +517,7 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
       <li>점포 코드가 비어 "흡연구역"으로만 적힌 판매 483대는 점포 분석에서 제외했습니다.</li>
       <li>추천 목록은 지도 앱의 추천 포인트 파일 기준이며 실적 기반 690곳(마지막 판매일 4월~11월 11일)과 입지 기반 807곳으로 나뉩니다. B절의 "11월 전 확정" 구분은 실적 기반 점포의 마지막 판매일이 10월 31일 이전인지로 나눴습니다.</li>
       <li>판매: 통합본 시트 "11월 세일즈 제출" 1,748건(색상별로 나뉜 행 포함, 수량 합 1,801대). 야간팀 판매는 별도 야간 파일에 있어 포함하지 않았습니다.</li>
-      <li>활동: 개편본 시트 "활동이동로그" 2,550건. 활동시작 기록이 있는 팀·일만 "활동 팀·일"로 셌습니다. 활동 시간은 시작 시각에 따라 6.5시간으로 정해져 있어(10시 시작은 16시 30분, 11시 시작은 17시 30분 종료) 종료 기록과 활동 시간 길이는 분석에 쓰지 않습니다.</li>
+      <li>활동: 개편본 시트 "활동이동로그" 2,550건. 활동시작 기록이 있는 팀·일만 "활동 팀·일"로 셌습니다. 활동 시간은 시작 시각에 따라 6.5시간으로 정해져 있어(10시 시작은 16시 30분, 11시 시작은 17시 30분 종료) 종료 기록과 활동 시간 길이는 분석에 쓰지 않습니다. 후킷은 앱의 활동 시작도 제대로 누르지 않아, 후킷 시작 시각은 보고 단톡방의 오전 시작 보고(scripts/hookit_chat.py → hookit_chat.json)로 봅니다.</li>
       <li>인력사·수퍼바이저: 팀배정 시트 기준. 비욘드 82번 이후 팀은 배정표에 없어 팀 번호 범위로 비욘드에 넣었습니다.</li>
       <li>추천 점포: 지도 앱의 추천 포인트 1,497곳. 판매가 발생한 423개 점포 중 203곳이 추천 목록에 있습니다.</li>
       <li>점포 인사이트: 판매 점포의 83%에 기록이 있습니다. 값은 자유 입력이라 비슷한 뜻의 항목이 여러 이름으로 나뉘어 있습니다.</li>
@@ -850,6 +850,6 @@ showPanel();
 let _rt; addEventListener('resize', () => { clearTimeout(_rt); _rt = setTimeout(() => dash.render(), 150); });
 </script>
 <script src="explore.js?v=7"></script>
-<script src="explore2.js?v=9"></script><script src="explore3.js?v=2"></script><script src="explore4.js?v=4"></script><script src="explore5.js?v=1"></script><script src="explore6.js?v=2"></script><script src="explore7.js?v=12"></script>
+<script src="explore2.js?v=9"></script><script src="explore3.js?v=2"></script><script src="explore4.js?v=4"></script><script src="explore5.js?v=1"></script><script src="explore6.js?v=2"></script><script src="explore7.js?v=13"></script>
 </body>
 </html>
