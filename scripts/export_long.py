@@ -66,7 +66,23 @@ save("daily_all", d)
 w = s.copy(); w["요일"] = pd.to_datetime(w["일자"]).dt.day_of_week.map({0: "월", 1: "화", 2: "수", 3: "목", 4: "금", 5: "토", 6: "일"})
 w = w.groupby("요일").agg(판매=("수량", "sum"), 일수=("일자", "nunique")).reset_index(); w["일평균"] = w["판매"] / w["일수"]; w = w[w["일수"] >= 5]
 w["요일"] = pd.Categorical(w["요일"], ["월", "화", "수", "목", "금"], ordered=True); w = w.dropna(subset=["요일"]).sort_values("요일").assign(요일=lambda d: d["요일"].astype(str)); w["판매"] = w["판매"].astype(int)
+w["팀일당"] = w["요일"].map(s.assign(요일=pd.to_datetime(s["일자"]).dt.day_of_week.map({0: "월", 1: "화", 2: "수", 3: "목", 4: "금"})).groupby("요일").apply(lambda g: g["수량"].sum() / g["팀일"].nunique()))
+_dd = s.groupby("일자")["수량"].sum().reset_index(); _dd["월"] = _dd["일자"].str[:7]; _dd["요일"] = pd.to_datetime(_dd["일자"]).dt.day_of_week.map({0: "월", 1: "화", 2: "수", 3: "목", 4: "금"}); _dd = _dd.dropna(subset=["요일"])
+_dd["월평균대비"] = _dd["수량"] / _dd.groupby("월")["수량"].transform("mean") * 100
+w["월평균대비"] = w["요일"].map(_dd.groupby("요일")["월평균대비"].mean())
 save("weekday", w)
+
+# 요일 × 월 (하루 평균), 월 내 시기, 판매 상위일
+_dd["월명"] = _dd["월"].str[5:7].str.lstrip("0") + "월"
+wm = _dd.groupby(["월명", "요일"]).agg(일평균=("수량", "mean"), 일수=("일자", "count")).reset_index().rename(columns={"월명": "월"})
+wm["요일"] = pd.Categorical(wm["요일"], ["월", "화", "수", "목", "금"], ordered=True); wm = order(wm).sort_values(["월", "요일"], key=lambda c: c if c.name == "요일" else pd.Categorical(c, MO, ordered=True)).assign(요일=lambda d: d["요일"].astype(str))
+save("weekday_month", wm.rename(columns={"월": "달"}))   # 요일 값 "월"과 열 이름이 겹치지 않게
+_dd["시기"] = pd.cut(_dd["일자"].str[8:10].astype(int), [0, 10, 20, 31], labels=["초 (1~10일)", "중 (11~20일)", "말 (21일~)"])
+wp = _dd.groupby("시기", observed=True).agg(일평균=("수량", "mean"), 일수=("일자", "count"), 월평균대비=("월평균대비", "mean")).reset_index(); wp["시기"] = wp["시기"].astype(str)
+save("weekday_pos", wp)
+td = d.sort_values("판매", ascending=False).head(10).copy(); td["요일"] = pd.to_datetime(td["일자"]).dt.day_of_week.map({0: "월", 1: "화", 2: "수", 3: "목", 4: "금", 5: "토", 6: "일"})
+td = td[["일자", "요일", "판매", "판매팀수", "팀당"]]
+save("top_days", td)
 
 # 브랜드·색상 월별 비중
 b = s[s["브랜드"].isin(["CU", "세븐일레븐", "GS25", "이마트24"])].groupby(["월", "브랜드"])["수량"].sum().reset_index()

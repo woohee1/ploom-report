@@ -340,11 +340,27 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
 
   </div>
   <div class="panel" id="p-long-ops" hidden>
-  <h2 id="long-ops">D. 운영 리듬: 월요일이 가장 약하고, 방문 점포의 절반은 빈손</h2>
-  <p data-read lang="ko">요일별 하루 판매는 월요일 <b data-draw="num" data-source="weekday" data-field="일평균" data-where="요일=월" data-fmt=".0f">—</b>대, 금요일 <b data-draw="num" data-source="weekday" data-field="일평균" data-where="요일=금" data-fmt=".0f">—</b>대로 주 후반이 높습니다. 날짜별 방문 점포 목록(판매 0 포함)으로 보면 방문한 점포·일의 절반 이상이 미판매였고, 10월은 <b data-draw="num" data-source="storeday_month" data-field="미판매율" data-where="월=10월" data-fmt=".0f">—</b>%까지 올라갔습니다. 시간대 분포는 4월부터 거의 변하지 않았습니다. 11~12시에 40%가 팔리고 15시에 두 번째 봉우리가 옵니다.</p>
+  <h2 id="long-ops">D. 운영 리듬: 금요일과 월 중순이 세고, 월요일과 월말이 약하다</h2>
+  <p data-read lang="ko">요일별 하루 판매는 월요일 <b data-draw="num" data-source="weekday" data-field="일평균" data-where="요일=월" data-fmt=".0f">—</b>대, 금요일 <b data-draw="num" data-source="weekday" data-field="일평균" data-where="요일=금" data-fmt=".0f">—</b>대로 주 후반이 높습니다. 그 달 평균을 100으로 놓으면 월요일은 <b data-draw="num" data-source="weekday" data-field="월평균대비" data-where="요일=월" data-fmt=".0f">—</b>, 금요일은 <b data-draw="num" data-source="weekday" data-field="월평균대비" data-where="요일=금" data-fmt=".0f">—</b>이라 월별 수준 차이를 빼고 봐도 요일 차이는 그대로입니다. 팀·일당도 월요일 <b data-draw="num" data-source="weekday" data-field="팀일당" data-where="요일=월" data-fmt=".2f">—</b>대에서 금요일 <b data-draw="num" data-source="weekday" data-field="팀일당" data-where="요일=금" data-fmt=".2f">—</b>대로 올라가니, 팀 수가 아니라 팀당 효율이 요일을 탑니다. 월 안에서는 중순(11~20일)이 하루 <b data-draw="num" data-source="weekday_pos" data-field="일평균" data-where="시기=중 (11~20일)" data-fmt=".0f">—</b>대로 가장 높고 월초·월말은 <b data-draw="num" data-source="weekday_pos" data-field="일평균" data-where="시기=말 (21일~)" data-fmt=".0f">—</b>대 안팎입니다. 판매가 가장 많았던 날 상위 10일에는 금요일이 가장 많이 들어 있습니다. 날짜별 방문 점포 목록(판매 0 포함)으로 보면 방문한 점포·일의 절반 이상이 미판매였고, 10월은 <b data-draw="num" data-source="storeday_month" data-field="미판매율" data-where="월=10월" data-fmt=".0f">—</b>%까지 올라갔습니다. 시간대 분포는 4월부터 거의 변하지 않았습니다. 11~12시에 40%가 팔리고 15시에 두 번째 봉우리가 옵니다.</p>
   <div class="grid2">
     <div class="card"><h3>요일별 하루 평균 판매 (대)</h3>
       <div class="chart" data-draw="vbar" data-source="weekday" data-x="요일" data-y="일평균" data-fmt=".0f" data-xsuffix="요일"></div>
+      <div class="tw"><table data-source="weekday" data-row-key="요일"><thead><tr><th data-field="요일">요일</th><th class="n" data-field="일수">일수</th><th class="n" data-field="판매">판매</th><th class="n" data-field="일평균">하루 평균</th><th class="n" data-field="팀일당">팀·일당</th><th class="n" data-field="월평균대비">월평균 대비</th></tr></thead>
+        <tbody data-draw="tbl" data-cols="요일,일수,판매,일평균,팀일당,월평균대비" data-fmts=",d,,.0f,.2f,.0f"></tbody></table></div>
+      <p class="muted">월평균 대비 = 그 날 판매 ÷ 그 달 하루 평균 × 100 의 요일별 평균. 100이면 그 달 평균 수준.</p>
+    </div>
+    <div class="card"><h3>월별 요일 추이 (하루 평균, 대)</h3>
+      <div class="legend" data-source="weekday_month"><span><i data-c="0"></i>월</span><span><i data-c="1"></i>화</span><span><i data-c="2"></i>수</span><span><i data-c="3"></i>목</span><span><i data-c="4"></i>금</span></div>
+      <div class="chart" data-draw="line" data-source="weekday_month" data-x="달" data-y="일평균" data-series="요일" data-order="월,화,수,목,금" data-fmt=".0f"></div>
+      <p class="muted">달마다 요일별 운영일이 2~5일뿐이라 한 달 안의 순위는 흔들립니다. 9개월을 합친 위 표가 더 믿을 만합니다.</p>
+    </div>
+    <div class="card"><h3>월 안의 시기별 하루 평균 (대)</h3>
+      <div class="chart" data-draw="vbar" data-source="weekday_pos" data-x="시기" data-y="일평균" data-fmt=".0f" data-sub="일수"></div>
+      <p class="muted">월말이 낮은 데는 재고 소진이나 운영 축소가 겹친 달이 있어서, 순수한 수요 차이로만 보기는 어렵습니다.</p>
+    </div>
+    <div class="card"><h3>판매가 가장 많았던 날 (상위 10일)</h3>
+      <div class="tw"><table data-source="top_days" data-row-key="일자"><thead><tr><th data-field="일자">일자</th><th data-field="요일">요일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="판매팀수">판매 팀</th><th class="n" data-field="팀당">팀당</th></tr></thead>
+        <tbody data-draw="tbl" data-cols="일자,요일,판매,판매팀수,팀당" data-fmts=",,,d,.2f"></tbody></table></div>
     </div>
     <div class="card"><h3>방문 점포·일 중 미판매 비율 (%)</h3>
       <div class="chart" data-draw="vbar" data-source="storeday_month" data-x="월" data-y="미판매율" data-fmt=".0f"></div>
