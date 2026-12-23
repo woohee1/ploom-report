@@ -491,6 +491,18 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
     <tbody data-draw="tbl" data-cols="일자,요일,주간후킷판매,주간후킷구매,주간토마스판매,주간토마스구매,주간비욘드판매,주간비욘드구매,주간판매,주간구매,야간판매,야간구매" data-fmts=",,,,,,,,,,,"></tbody></table></div>
   </div>
 
+  <div class="grid2" style="margin-top:var(--cds-gap-md)">
+    <div class="card"><h3>달마다 인력사별 합계, 대표 보고 (대)</h3>
+      <div class="tw"><table data-source="reported_months_agency" data-row-key="월,인력사"><thead><tr><th data-field="월">월</th><th data-field="인력사">인력사</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="주간구매">주간 구매</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="야간구매">야간 구매</th><th class="n" data-field="판매">판매 합</th><th class="n" data-field="구매">구매 합</th><th class="n" data-field="구매비율">구매 비율(%)</th></tr></thead>
+      <tbody data-draw="tbl" data-cols="월,인력사,주간판매,주간구매,야간판매,야간구매,판매,구매,구매비율" data-fmts=",,,,,,,,.1f"></tbody></table></div>
+      <p class="muted">보고용 파일에 있는 달을 모두 보여 줍니다. 11월은 야간 운영이 없었습니다. 실제(결제 내역) 쪽은 12월 파일만 받아 11월 비교는 없습니다.</p>
+    </div>
+    <div class="card"><h3>지난 달 일별 판매·구매, 대표 보고 (대)</h3>
+      <div class="tw"><table data-source="reported_prev_daily" data-row-key="일자"><thead><tr><th data-field="월">월</th><th data-field="일자">일자</th><th data-field="요일">요일</th><th class="n" data-field="주간후킷판매">후킷 판매</th><th class="n" data-field="주간후킷구매">후킷 구매</th><th class="n" data-field="주간토마스판매">토마스 판매</th><th class="n" data-field="주간토마스구매">토마스 구매</th><th class="n" data-field="주간비욘드판매">비욘드 판매</th><th class="n" data-field="주간비욘드구매">비욘드 구매</th><th class="n" data-field="주간판매">전체 판매</th><th class="n" data-field="주간구매">전체 구매</th></tr></thead>
+      <tbody data-draw="tbl" data-cols="월,일자,요일,주간후킷판매,주간후킷구매,주간토마스판매,주간토마스구매,주간비욘드판매,주간비욘드구매,주간판매,주간구매" data-fmts=",,,,,,,,,,"></tbody></table></div>
+    </div>
+  </div>
+
   <h3 style="margin-top:var(--cds-gap-lg)"><span class="pill">차이</span> 대표 보고 − 실제 (주간+야간 합, 대)</h3>
   <div class="card">
     <div class="tw"><table data-source="compare_agency" data-row-key="인력사"><thead><tr><th data-field="인력사">인력사</th><th class="n" data-field="판매실제">판매 실제</th><th class="n" data-field="판매보고">판매 보고</th><th class="n" data-field="판매차이">판매 차이</th><th class="n" data-field="구매실제">구매 실제</th><th class="n" data-field="구매보고">구매 보고</th><th class="n" data-field="구매차이">구매 차이</th><th class="n" data-field="합계실제">합계 실제</th><th class="n" data-field="합계보고">합계 보고</th><th class="n" data-field="합계차이">합계 차이</th></tr></thead>
