@@ -442,28 +442,64 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
     </div>
   </div>
 
-  <h2 id="internal-buy">3-1. 일별 판매·구매 수량, 결제 내역 내부용 (<span data-draw="num" data-source="internal_agency" data-field="월" data-row="0">—</span>)</h2>
-  <p data-read lang="ko">결제 내역의 구분 열을 판매와 구매용으로 나눈 내부용 수치입니다. 판매는 손님에게 판 것, 구매는 인력사 쪽에서 산 것입니다. 후킷은 주간 구매가 <b data-draw="num" data-source="internal_agency" data-field="주간구매" data-where="인력사=후킷" data-fmt=",">—</b>대로 판매(<b data-draw="num" data-source="internal_agency" data-field="주간판매" data-where="인력사=후킷" data-fmt=",">—</b>대)와 맞먹고, 토마스 <b data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=토마스">—</b>대·비욘드 <b data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=비욘드">—</b>대와 차이가 큽니다. 후킷 구매는 12월 15일부터 매일 30대로 고정됐습니다. 이 표는 자동 갱신 대상이 아니라 내부용 파일을 받을 때 갱신합니다.</p>
+  <h2 id="internal-buy">3-1. 일별 판매·구매 수량: 실제와 대표 보고를 나란히 (<span data-draw="num" data-source="internal_agency" data-field="월" data-row="0">—</span>)</h2>
+  <p data-read lang="ko">같은 달 수치가 두 가지 있습니다. <b>실제</b>는 결제 내역의 구분 열을 판매와 구매용으로 나눈 내부용 숫자이고, <b>대표 보고</b>는 대표님께 보고한 표의 숫자입니다. 아래는 그 둘을 따로 보여 주고 마지막에 차이를 붙였습니다. 판매+구매 합은 실제 <b data-draw="num" data-source="compare_agency" data-field="합계실제" data-where="인력사=전체" data-fmt=",">—</b>대, 보고 <b data-draw="num" data-source="compare_agency" data-field="합계보고" data-where="인력사=전체" data-fmt=",">—</b>대로 거의 같은데, 보고에서는 후킷 구매가 실제보다 적고(차이 <b data-draw="num" data-source="compare_agency" data-field="구매차이" data-where="인력사=후킷" data-fmt=",">—</b>대) 세 인력사 판매가 그만큼 늘어 있습니다. 두 표 모두 자동 갱신 대상이 아니라 파일을 받을 때 갱신합니다.</p>
+
+  <h3 style="margin-top:var(--cds-gap-md)"><span class="pill ok">실제</span> 결제 내역 내부용 (<span data-draw="num" data-source="internal_agency" data-field="기준일" data-row="0">—</span>까지)</h3>
   <div class="tiles">
-    <div class="tile"><div class="k">후킷 구매, 주간</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="주간구매" data-where="인력사=후킷" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">구매 비율 <span data-draw="num" data-source="internal_agency" data-field="구매비율" data-where="인력사=후킷" data-fmt=".1f">—</span>%</div></div>
-    <div class="tile"><div class="k">토마스 구매, 주간+야간</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=토마스" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">구매 비율 <span data-draw="num" data-source="internal_agency" data-field="구매비율" data-where="인력사=토마스" data-fmt=".1f">—</span>%</div></div>
-    <div class="tile"><div class="k">비욘드 구매, 주간+야간</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=비욘드" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">구매 비율 <span data-draw="num" data-source="internal_agency" data-field="구매비율" data-where="인력사=비욘드" data-fmt=".1f">—</span>%</div></div>
-    <div class="tile"><div class="k">전체 구매</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=전체" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">판매 <span data-draw="num" data-source="internal_agency" data-field="판매" data-where="인력사=전체" data-fmt=",">—</span>대 · <span data-draw="num" data-source="internal_agency" data-field="기준일" data-row="0">—</span>까지</div></div>
+    <div class="tile"><div class="k">후킷 구매, 주간</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="주간구매" data-where="인력사=후킷" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">판매 <span data-draw="num" data-source="internal_agency" data-field="주간판매" data-where="인력사=후킷" data-fmt=",">—</span>대 · 구매 비율 <span data-draw="num" data-source="internal_agency" data-field="구매비율" data-where="인력사=후킷" data-fmt=".1f">—</span>%</div></div>
+    <div class="tile"><div class="k">토마스 구매, 주간+야간</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=토마스" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">판매 <span data-draw="num" data-source="internal_agency" data-field="판매" data-where="인력사=토마스" data-fmt=",">—</span>대 · 구매 비율 <span data-draw="num" data-source="internal_agency" data-field="구매비율" data-where="인력사=토마스" data-fmt=".1f">—</span>%</div></div>
+    <div class="tile"><div class="k">비욘드 구매, 주간+야간</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=비욘드" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">판매 <span data-draw="num" data-source="internal_agency" data-field="판매" data-where="인력사=비욘드" data-fmt=",">—</span>대 · 구매 비율 <span data-draw="num" data-source="internal_agency" data-field="구매비율" data-where="인력사=비욘드" data-fmt=".1f">—</span>%</div></div>
+    <div class="tile"><div class="k">전체 구매</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=전체" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">판매 <span data-draw="num" data-source="internal_agency" data-field="판매" data-where="인력사=전체" data-fmt=",">—</span>대</div></div>
   </div>
   <div class="grid2">
-    <div class="card"><h3>일자별 구매 (대, 주간, 인력사별 누적)</h3>
+    <div class="card"><h3>일자별 구매, 실제 (대, 주간, 인력사별 누적)</h3>
       <div class="legend" data-source="internal_daily"><span><i data-c="0"></i>토마스</span><span><i data-c="1"></i>비욘드</span><span><i data-c="2"></i>후킷</span></div>
       <div class="chart" data-draw="vbar" data-source="internal_daily" data-x="일자" data-y="주간토마스구매,주간비욘드구매,주간후킷구매" data-xfmt="date" data-total="주간구매"></div>
     </div>
-    <div class="card"><h3>인력사별 합계 (대)</h3>
+    <div class="card"><h3>인력사별 합계, 실제 (대)</h3>
       <div class="tw"><table data-source="internal_agency" data-row-key="인력사"><thead><tr><th data-field="인력사">인력사</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="주간구매">주간 구매</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="야간구매">야간 구매</th><th class="n" data-field="판매">판매 합</th><th class="n" data-field="구매">구매 합</th><th class="n" data-field="구매비율">구매 비율(%)</th></tr></thead>
       <tbody data-draw="tbl" data-cols="인력사,주간판매,주간구매,야간판매,야간구매,판매,구매,구매비율" data-fmts=",,,,,,,.1f"></tbody></table></div>
-      <p class="muted">구매 비율 = 구매 ÷ (판매 + 구매). 야간은 12월 3일부터 토마스·비욘드만 운영.</p>
+      <p class="muted">구매 비율 = 구매 ÷ (판매 + 구매). 야간은 12월 3일부터 토마스·비욘드만 운영. 후킷 구매는 12월 15일부터 매일 30대로 고정.</p>
     </div>
   </div>
-  <div class="card" style="margin-top:var(--cds-gap-md)"><h3>일별 판매·구매 (대)</h3>
+  <div class="card" style="margin-top:var(--cds-gap-md)"><h3>일별 판매·구매, 실제 (대)</h3>
     <div class="tw"><table data-source="internal_daily" data-row-key="일자"><thead><tr><th data-field="일자">일자</th><th data-field="요일">요일</th><th class="n" data-field="주간후킷판매">후킷 판매</th><th class="n" data-field="주간후킷구매">후킷 구매</th><th class="n" data-field="주간토마스판매">토마스 판매</th><th class="n" data-field="주간토마스구매">토마스 구매</th><th class="n" data-field="주간비욘드판매">비욘드 판매</th><th class="n" data-field="주간비욘드구매">비욘드 구매</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="주간구매">주간 구매</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="야간구매">야간 구매</th></tr></thead>
     <tbody data-draw="tbl" data-cols="일자,요일,주간후킷판매,주간후킷구매,주간토마스판매,주간토마스구매,주간비욘드판매,주간비욘드구매,주간판매,주간구매,야간판매,야간구매" data-fmts=",,,,,,,,,,,"></tbody></table></div>
+  </div>
+
+  <h3 style="margin-top:var(--cds-gap-lg)"><span class="pill bad">대표 보고</span> 대표님 보고표 (<span data-draw="num" data-source="reported_agency" data-field="기준일" data-row="0">—</span>까지)</h3>
+  <div class="tiles">
+    <div class="tile"><div class="k">후킷 구매, 주간 · 보고</div><div class="v"><span data-draw="num" data-source="reported_agency" data-field="주간구매" data-where="인력사=후킷" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">판매 <span data-draw="num" data-source="reported_agency" data-field="주간판매" data-where="인력사=후킷" data-fmt=",">—</span>대 · 구매 비율 <span data-draw="num" data-source="reported_agency" data-field="구매비율" data-where="인력사=후킷" data-fmt=".1f">—</span>%</div></div>
+    <div class="tile"><div class="k">토마스 구매, 주간+야간 · 보고</div><div class="v"><span data-draw="num" data-source="reported_agency" data-field="구매" data-where="인력사=토마스" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">판매 <span data-draw="num" data-source="reported_agency" data-field="판매" data-where="인력사=토마스" data-fmt=",">—</span>대 · 구매 비율 <span data-draw="num" data-source="reported_agency" data-field="구매비율" data-where="인력사=토마스" data-fmt=".1f">—</span>%</div></div>
+    <div class="tile"><div class="k">비욘드 구매, 주간+야간 · 보고</div><div class="v"><span data-draw="num" data-source="reported_agency" data-field="구매" data-where="인력사=비욘드" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">판매 <span data-draw="num" data-source="reported_agency" data-field="판매" data-where="인력사=비욘드" data-fmt=",">—</span>대 · 구매 비율 <span data-draw="num" data-source="reported_agency" data-field="구매비율" data-where="인력사=비욘드" data-fmt=".1f">—</span>%</div></div>
+    <div class="tile"><div class="k">전체 구매 · 보고</div><div class="v"><span data-draw="num" data-source="reported_agency" data-field="구매" data-where="인력사=전체" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">판매 <span data-draw="num" data-source="reported_agency" data-field="판매" data-where="인력사=전체" data-fmt=",">—</span>대</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>일자별 구매, 대표 보고 (대, 주간, 인력사별 누적)</h3>
+      <div class="legend" data-source="reported_daily"><span><i data-c="0"></i>토마스</span><span><i data-c="1"></i>비욘드</span><span><i data-c="2"></i>후킷</span></div>
+      <div class="chart" data-draw="vbar" data-source="reported_daily" data-x="일자" data-y="주간토마스구매,주간비욘드구매,주간후킷구매" data-xfmt="date" data-total="주간구매"></div>
+    </div>
+    <div class="card"><h3>인력사별 합계, 대표 보고 (대)</h3>
+      <div class="tw"><table data-source="reported_agency" data-row-key="인력사"><thead><tr><th data-field="인력사">인력사</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="주간구매">주간 구매</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="야간구매">야간 구매</th><th class="n" data-field="판매">판매 합</th><th class="n" data-field="구매">구매 합</th><th class="n" data-field="구매비율">구매 비율(%)</th></tr></thead>
+      <tbody data-draw="tbl" data-cols="인력사,주간판매,주간구매,야간판매,야간구매,판매,구매,구매비율" data-fmts=",,,,,,,.1f"></tbody></table></div>
+      <p class="muted">대표 보고표의 숫자 그대로입니다. 결산 탭의 인력사별 연간 보고 수치(report_monthly.json)도 이 달은 이 표로 맞춰 둡니다.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:var(--cds-gap-md)"><h3>일별 판매·구매, 대표 보고 (대)</h3>
+    <div class="tw"><table data-source="reported_daily" data-row-key="일자"><thead><tr><th data-field="일자">일자</th><th data-field="요일">요일</th><th class="n" data-field="주간후킷판매">후킷 판매</th><th class="n" data-field="주간후킷구매">후킷 구매</th><th class="n" data-field="주간토마스판매">토마스 판매</th><th class="n" data-field="주간토마스구매">토마스 구매</th><th class="n" data-field="주간비욘드판매">비욘드 판매</th><th class="n" data-field="주간비욘드구매">비욘드 구매</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="주간구매">주간 구매</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="야간구매">야간 구매</th></tr></thead>
+    <tbody data-draw="tbl" data-cols="일자,요일,주간후킷판매,주간후킷구매,주간토마스판매,주간토마스구매,주간비욘드판매,주간비욘드구매,주간판매,주간구매,야간판매,야간구매" data-fmts=",,,,,,,,,,,"></tbody></table></div>
+  </div>
+
+  <h3 style="margin-top:var(--cds-gap-lg)"><span class="pill">차이</span> 대표 보고 − 실제 (주간+야간 합, 대)</h3>
+  <div class="card">
+    <div class="tw"><table data-source="compare_agency" data-row-key="인력사"><thead><tr><th data-field="인력사">인력사</th><th class="n" data-field="판매실제">판매 실제</th><th class="n" data-field="판매보고">판매 보고</th><th class="n" data-field="판매차이">판매 차이</th><th class="n" data-field="구매실제">구매 실제</th><th class="n" data-field="구매보고">구매 보고</th><th class="n" data-field="구매차이">구매 차이</th><th class="n" data-field="합계실제">합계 실제</th><th class="n" data-field="합계보고">합계 보고</th><th class="n" data-field="합계차이">합계 차이</th></tr></thead>
+    <tbody data-draw="tbl" data-cols="인력사,판매실제,판매보고,판매차이,구매실제,구매보고,구매차이,합계실제,합계보고,합계차이" data-fmts=",,,,,,,,,"></tbody></table></div>
+    <p class="muted">차이가 양수면 보고가 실제보다 많습니다. 판매+구매 합은 거의 같고 판매와 구매 사이, 인력사 사이의 배분만 다릅니다.</p>
+  </div>
+  <div class="card" style="margin-top:var(--cds-gap-md)"><h3>일별 차이, 주간 (대)</h3>
+    <div class="tw"><table data-source="compare_daily" data-row-key="일자"><thead><tr><th data-field="일자">일자</th><th data-field="요일">요일</th><th class="n" data-field="후킷판매실제">후킷 판매 실제</th><th class="n" data-field="후킷판매보고">보고</th><th class="n" data-field="후킷판매차이">차이</th><th class="n" data-field="후킷구매실제">후킷 구매 실제</th><th class="n" data-field="후킷구매보고">보고</th><th class="n" data-field="후킷구매차이">차이</th><th class="n" data-field="토마스판매실제">토마스 판매 실제</th><th class="n" data-field="토마스판매보고">보고</th><th class="n" data-field="토마스구매실제">토마스 구매 실제</th><th class="n" data-field="토마스구매보고">보고</th><th class="n" data-field="비욘드판매실제">비욘드 판매 실제</th><th class="n" data-field="비욘드판매보고">보고</th><th class="n" data-field="비욘드구매실제">비욘드 구매 실제</th><th class="n" data-field="비욘드구매보고">보고</th></tr></thead>
+    <tbody data-draw="tbl" data-cols="일자,요일,후킷판매실제,후킷판매보고,후킷판매차이,후킷구매실제,후킷구매보고,후킷구매차이,토마스판매실제,토마스판매보고,토마스구매실제,토마스구매보고,비욘드판매실제,비욘드판매보고,비욘드구매실제,비욘드구매보고" data-fmts=",,,,,,,,,,,,,,,"></tbody></table></div>
   </div>
 
   <h2 id="store">4. 어떤 점포가 잘 팔리나</h2>
