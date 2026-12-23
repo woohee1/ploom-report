@@ -442,6 +442,30 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
     </div>
   </div>
 
+  <h2 id="internal-buy">3-1. 일별 판매·구매 수량, 결제 내역 내부용 (<span data-draw="num" data-source="internal_agency" data-field="월" data-row="0">—</span>)</h2>
+  <p data-read lang="ko">결제 내역의 구분 열을 판매와 구매용으로 나눈 내부용 수치입니다. 판매는 손님에게 판 것, 구매는 인력사 쪽에서 산 것입니다. 후킷은 주간 구매가 <b data-draw="num" data-source="internal_agency" data-field="주간구매" data-where="인력사=후킷" data-fmt=",">—</b>대로 판매(<b data-draw="num" data-source="internal_agency" data-field="주간판매" data-where="인력사=후킷" data-fmt=",">—</b>대)와 맞먹고, 토마스 <b data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=토마스">—</b>대·비욘드 <b data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=비욘드">—</b>대와 차이가 큽니다. 후킷 구매는 12월 15일부터 매일 30대로 고정됐습니다. 이 표는 자동 갱신 대상이 아니라 내부용 파일을 받을 때 갱신합니다.</p>
+  <div class="tiles">
+    <div class="tile"><div class="k">후킷 구매, 주간</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="주간구매" data-where="인력사=후킷" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">구매 비율 <span data-draw="num" data-source="internal_agency" data-field="구매비율" data-where="인력사=후킷" data-fmt=".1f">—</span>%</div></div>
+    <div class="tile"><div class="k">토마스 구매, 주간+야간</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=토마스" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">구매 비율 <span data-draw="num" data-source="internal_agency" data-field="구매비율" data-where="인력사=토마스" data-fmt=".1f">—</span>%</div></div>
+    <div class="tile"><div class="k">비욘드 구매, 주간+야간</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=비욘드" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">구매 비율 <span data-draw="num" data-source="internal_agency" data-field="구매비율" data-where="인력사=비욘드" data-fmt=".1f">—</span>%</div></div>
+    <div class="tile"><div class="k">전체 구매</div><div class="v"><span data-draw="num" data-source="internal_agency" data-field="구매" data-where="인력사=전체" data-fmt=",">—</span><span class="u">대</span></div><div class="muted">판매 <span data-draw="num" data-source="internal_agency" data-field="판매" data-where="인력사=전체" data-fmt=",">—</span>대 · <span data-draw="num" data-source="internal_agency" data-field="기준일" data-row="0">—</span>까지</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>일자별 구매 (대, 주간, 인력사별 누적)</h3>
+      <div class="legend" data-source="internal_daily"><span><i data-c="0"></i>토마스</span><span><i data-c="1"></i>비욘드</span><span><i data-c="2"></i>후킷</span></div>
+      <div class="chart" data-draw="vbar" data-source="internal_daily" data-x="일자" data-y="주간토마스구매,주간비욘드구매,주간후킷구매" data-xfmt="date" data-total="주간구매"></div>
+    </div>
+    <div class="card"><h3>인력사별 합계 (대)</h3>
+      <div class="tw"><table data-source="internal_agency" data-row-key="인력사"><thead><tr><th data-field="인력사">인력사</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="주간구매">주간 구매</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="야간구매">야간 구매</th><th class="n" data-field="판매">판매 합</th><th class="n" data-field="구매">구매 합</th><th class="n" data-field="구매비율">구매 비율(%)</th></tr></thead>
+      <tbody data-draw="tbl" data-cols="인력사,주간판매,주간구매,야간판매,야간구매,판매,구매,구매비율" data-fmts=",,,,,,,.1f"></tbody></table></div>
+      <p class="muted">구매 비율 = 구매 ÷ (판매 + 구매). 야간은 12월 3일부터 토마스·비욘드만 운영.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:var(--cds-gap-md)"><h3>일별 판매·구매 (대)</h3>
+    <div class="tw"><table data-source="internal_daily" data-row-key="일자"><thead><tr><th data-field="일자">일자</th><th data-field="요일">요일</th><th class="n" data-field="주간후킷판매">후킷 판매</th><th class="n" data-field="주간후킷구매">후킷 구매</th><th class="n" data-field="주간토마스판매">토마스 판매</th><th class="n" data-field="주간토마스구매">토마스 구매</th><th class="n" data-field="주간비욘드판매">비욘드 판매</th><th class="n" data-field="주간비욘드구매">비욘드 구매</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="주간구매">주간 구매</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="야간구매">야간 구매</th></tr></thead>
+    <tbody data-draw="tbl" data-cols="일자,요일,주간후킷판매,주간후킷구매,주간토마스판매,주간토마스구매,주간비욘드판매,주간비욘드구매,주간판매,주간구매,야간판매,야간구매" data-fmts=",,,,,,,,,,,"></tbody></table></div>
+  </div>
+
   <h2 id="store">4. 어떤 점포가 잘 팔리나</h2>
   <p data-read lang="ko">흡연구역이 있는 점포가 전체 판매의 3분의 2를 차지합니다. 브랜드별 점포당 판매는 CU 흡연구역이 가장 높고 이마트24가 가장 낮습니다. 같은 점포를 다시 방문할수록 하루 판매가 올라가는 경향이 뚜렷해서, 한 번 팔린 점포를 버리지 않는 것이 중요합니다. 서울역·용산 일대가 지역 전체 판매의 핵심입니다.</p>
   <div class="grid2">
@@ -567,7 +591,8 @@ const dash = (() => {
     let row = null;
     if (el.dataset.row != null) row = rows[+el.dataset.row];
     else if (el.dataset.where) { const conds = el.dataset.where.split('&').map(p => p.split('=')); row = rows.find(r => conds.every(([k, v]) => String(r[k]) === v)); }
-    el.textContent = row ? fmtOf(el.dataset.fmt)(row[el.dataset.field]) : '—';
+    const val = row ? row[el.dataset.field] : null;
+    el.textContent = row ? (typeof val === 'string' && isNaN(+val) ? val : fmtOf(el.dataset.fmt)(val)) : '—';
   });
 
   // 표 본문
