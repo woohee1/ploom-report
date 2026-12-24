@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """건 단위 자료(docs/data/rows_*.json, 4월~현재) → '한눈에 보기' 탭 장기 집계 JSON
 export2.py(폼즈 통합표 4/13~11/16 고정)를 대신해 매일 갱신되는 rows_* 파일로 같은 집계를 다시 만든다.
-rows_*에 없는 열(에이전트·추천 목록·점포별 방문 시트)이 필요한 agents_top·rec_month·storeday_month 는 손대지 않고,
-summary_all 의 에이전트수·20일이상·20일이상판매비중 도 기존 값을 유지한다.
+에이전트(agents_top·summary_all의 에이전트 수)는 plan_agent.json, 점포일(storeday_month)은 11월부터 activity.json, 점포 유지(store_persistence)는 rows_* 로 매일 다시 만든다.
+rec_month(추천 목록)만 폼즈 통합표 값을 유지한다.
 """
 import os, json
 import pandas as pd
@@ -104,8 +104,48 @@ save("top_stores_all", st.sort_values("판매", ascending=False).head(20))
 conc = pd.DataFrame([{"점포수": int(st["점포코드"].nunique()), "상위10퍼센트점포판매비중": float(st.sort_values("판매", ascending=False).head(len(st) // 10)["판매"].sum() / st["판매"].sum() * 100), "한번만판매점포비중": float((st["판매일수"] == 1).mean() * 100), "중앙값판매일수": float(st["판매일수"].median())}])
 save("store_concentration", conc)
 
-# 종합 (에이전트 관련 3개 값은 폼즈 통합표 기준 기존 값 유지)
-old = json.load(open(os.path.join(DST, "summary_all.json"), encoding="utf-8"))["rows"][0]
-ag = pd.DataFrame([{"에이전트수": old.get("에이전트수"), "20일이상": old.get("20일이상"), "20일이상판매비중": old.get("20일이상판매비중"),
+# 에이전트 (내년 설계 자료 plan_agent.json: ref/agent_days 보관본 + 이번 달 시트, 매일 갱신. 활동일 = 판매가 1건 이상 있던 날)
+pa_p = os.path.join(DST, "plan_agent.json")
+pa = json.load(open(pa_p, encoding="utf-8")) if os.path.exists(pa_p) else None
+if pa and pa.get("agents"):
+    a = pd.DataFrame(pa["agents"])
+    a20 = a[a["활동일수"] >= 20]
+    ag_vals = {"에이전트수": int(len(a)), "20일이상": int(len(a20)), "20일이상판매비중": float(a20["판매"].sum() / a["판매"].sum() * 100)}
+    top = a20.sort_values("일당", ascending=False).head(12)[["인력사", "에이전트", "판매", "활동일수", "활동월수", "일당"]]
+    save("agents_top", top, "plan_agent.json (ref/agent_days 보관본 + 이번 달 시트, 매일 갱신. 일당은 그날 그 팀의 판매)")
+    ag_src = " (에이전트 수는 plan_agent.json 기준, 매일 갱신)"
+else:
+    old = json.load(open(os.path.join(DST, "summary_all.json"), encoding="utf-8"))["rows"][0]
+    ag_vals = {k: old.get(k) for k in ("에이전트수", "20일이상", "20일이상판매비중")}; ag_src = " (에이전트 수는 4/13~11/16 폼즈 통합표 기준)"
+
+# 종합
+ag = pd.DataFrame([{**ag_vals,
                     "총판매": int(s["수량"].sum()), "운영일수": int(s["일자"].nunique()), "제출건수": int(len(s)), "기간시작": s["일자"].min(), "기간끝": s["일자"].max(), "팀일당전체": float(s["수량"].sum() / s["팀일"].nunique())}])
-save("summary_all", ag, src + " (에이전트 수는 4/13~11/16 폼즈 통합표 기준)")
+save("summary_all", ag, src + ag_src)
+
+# 방문 점포·일 미판매율: 5~10월은 폼즈 통합표(점포별수량 시트) 값 유지, 11월부터 앱 활동 기록(activity.json: 일자·팀·점포코드)으로 매일 계산
+act_p = os.path.join(DST, "activity.json")
+if os.path.exists(act_p):
+    act = pd.DataFrame(dec(act_p)); act = act[act["점포코드"].notna() & (act["점포코드"].astype(str) != "")]
+    act["팀"] = act["팀"].astype(str); act["월"] = act["일자"].str[:7]
+    sd = act[act["월"] >= "2026-11"].drop_duplicates(["일자", "팀", "점포코드"])[["일자", "팀", "점포코드", "월"]]
+    q = s[s["점포코드"].notna()].groupby(["일자", "팀", "점포코드"])["수량"].sum().rename("판매량").reset_index()
+    sd = sd.merge(q, on=["일자", "팀", "점포코드"], how="left"); sd["판매량"] = sd["판매량"].fillna(0)
+    tt = sd.groupby("월").agg(점포일=("점포코드", "size"), 미판매점포일=("판매량", lambda v: int((v == 0).sum())), 판매량=("판매량", "sum")).reset_index()
+    tt = tt[tt["점포일"] >= 300]; tt["미판매율"] = tt["미판매점포일"] / tt["점포일"] * 100; tt["점포일당"] = tt["판매량"] / tt["점포일"]; tt["판매량"] = tt["판매량"].astype(int)
+    tt["월"] = tt["월"].str[5:7].str.lstrip("0") + "월"; tt["기준"] = "앱 활동 기록"
+    old_sd = pd.DataFrame(json.load(open(os.path.join(DST, "storeday_month.json"), encoding="utf-8"))["rows"])
+    old_sd = old_sd[old_sd["월"].isin([f"{m}월" for m in range(4, 11)])]; old_sd["기준"] = "폼즈 통합표"
+    sdm = pd.concat([old_sd, tt], ignore_index=True); sdm["_o"] = sdm["월"].str.rstrip("월").astype(int); sdm = sdm.sort_values("_o").drop(columns="_o")
+    save("storeday_month", sdm, "5~10월 폼즈 통합표(점포별수량 시트) + 11월부터 activity.json(앱 활동 기록, 매일 갱신)")
+
+# 점포 유지: 4~9월에 판매가 있던 점포를 그때의 판매일당 일평균으로 4등분하고, 10월 이후 같은 점포의 일평균을 본다 (두 기간 모두 판매가 있는 점포)
+def per_store(a, b):
+    x = s[(s["일자"] >= a) & (s["일자"] <= b) & s["점포코드"].astype(str).str.startswith("KA")].groupby("점포코드").agg(판매=("수량", "sum"), 일수=("일자", "nunique"))
+    x = x[x["판매"] > 0]; return x["판매"] / x["일수"]
+e_, l_ = per_store("2026-04-01", "2026-09-30"), per_store("2026-10-01", "2026-12-31")
+both = e_.index.intersection(l_.index)
+if len(both) >= 40:
+    d = pd.DataFrame({"전": e_[both], "후": l_[both]}); d["구간"] = pd.qcut(d["전"], 4, labels=["하위 25%", "중하", "중상", "상위 25%"])
+    ps = d.groupby("구간", observed=True).agg(점포수=("전", "size"), 전기일평균=("전", "mean"), 후기일평균=("후", "mean")).reset_index(); ps["구간"] = ps["구간"].astype(str)
+    save("store_persistence", ps, src + " (4~9월과 10월 이후 둘 다 판매가 있는 점포, 일평균 = 판매 ÷ 판매일수)")
