@@ -75,6 +75,13 @@ td = pd.DataFrame({
     "건수": pd.to_numeric(t["건수"], errors="coerce").fillna(0),
 })
 td = td[td["팀"].notna()]
+# 추천 점포에서 시작했는지 (ref/recommend_points.json 의 점포코드 k)
+try:
+    _P = os.environ.get("PLOOM_PROJECT", os.path.join(ROOT, "ref"))
+    _recset = set(r["k"] for r in json.load(open(os.path.join(_P, "recommend_points.json"), encoding="utf-8")))
+    td["추천시작"] = td["시작점포코드"].isin(_recset).astype(int)
+except Exception as e:
+    print("recommend_points 없음, 추천시작 생략", e)
 TD_COLS = list(td.columns); DICT |= {"시작점포", "시작점포코드"}
 save("team_day.json", pack(td, TD_COLS))
 

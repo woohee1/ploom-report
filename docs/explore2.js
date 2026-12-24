@@ -153,6 +153,17 @@
     });
     const s = dash.data('summary'); const sr = s.status === 'ok' && s.data[0];
     const h2 = $('nov-intro'); if (h2 && sr) h2.textContent = label + ' 상세 (' + (sr.기간시작 || '') + ' ~ ' + (sr.기간끝 || '') + ', 활동 기록 포함)';
+    // 요약 문장: 기간은 summary, 추천 점포 효과는 팀·일 자료(필터 반영) 없으면 recommend.json
+    const kd = d => d ? parseInt(d.slice(5, 7)) + '월 ' + parseInt(d.slice(8, 10)) + '일' : '';
+    const lp = $('nov-lead-period'); if (lp && sr && sr.기간시작) lp.textContent = kd(sr.기간시작) + '부터 ' + (sr.기간끝 && sr.기간끝.slice(0, 7) === sr.기간시작.slice(0, 7) ? parseInt(sr.기간끝.slice(8, 10)) + '일' : kd(sr.기간끝)) + '까지';
+    const lr = $('nov-lead-rec'); if (lr) {
+      let ra = null, rb = null;
+      const tdr = (TD || []).filter(r => r.추천시작 != null && r.시작점포코드);
+      if (tdr.length) { const a = tdr.filter(r => +r.추천시작 === 1), b = tdr.filter(r => +r.추천시작 !== 1); if (a.length && b.length) { ra = a.reduce((t, r) => t + (+r.판매 || 0), 0) / a.length; rb = b.reduce((t, r) => t + (+r.판매 || 0), 0) / b.length; } }
+      else { const rc = dash.data('recommend'); if (rc.status === 'ok') { const a = rc.data.find(r => r.구분 === '추천 점포에서 시작'), b = rc.data.find(r => r.구분 === '추천 외 점포에서 시작'); if (a && b) { ra = +a.팀일평균; rb = +b.팀일평균; } } }
+      if (ra != null && rb > 0) { const k = ra / rb; lr.textContent = k >= 1.15 ? `추천 점포에서 시작한 팀은 그렇지 않은 팀보다 하루 평균 약 ${k >= 2 ? Math.round(k) : k.toFixed(1)}배(${ra.toFixed(2)}대 대 ${rb.toFixed(2)}대)를 팔았습니다.` : k <= 0.85 ? `추천 점포에서 시작한 팀(하루 ${ra.toFixed(2)}대)이 그렇지 않은 팀(${rb.toFixed(2)}대)보다 오히려 적게 팔았습니다.` : `추천 점포에서 시작한 팀(하루 ${ra.toFixed(2)}대)과 그렇지 않은 팀(${rb.toFixed(2)}대)의 차이는 크지 않았습니다.`; }
+      else lr.textContent = '';
+    }
     const sa = dash.data('summary_all'); const ar = sa.status === 'ok' && sa.data[0]; const small = document.querySelector('#p-overview .hero-stats .k small'); if (small && ar && ar.기간시작) small.textContent = ar.기간시작.slice(5).replace('-', '/') + '~' + ar.기간끝.slice(5).replace('-', '/');
     const nav = document.querySelector('#tabs a[data-panel="p-nov-intro"]'); if (nav) { nav.dataset.title = '월별 상세'; nav.title = nav.dataset.title; nav.querySelector('span').textContent = nav.dataset.title; if (nav.classList.contains('on')) $('page-title').textContent = nav.dataset.title; }
   }
