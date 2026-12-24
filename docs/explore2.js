@@ -154,7 +154,7 @@
     const s = dash.data('summary'); const sr = s.status === 'ok' && s.data[0];
     const h2 = $('nov-intro'); if (h2 && sr) h2.textContent = label + ' 상세 (' + (sr.기간시작 || '') + ' ~ ' + (sr.기간끝 || '') + ', 활동 기록 포함)';
     const sa = dash.data('summary_all'); const ar = sa.status === 'ok' && sa.data[0]; const small = document.querySelector('#p-overview .hero-stats .k small'); if (small && ar && ar.기간시작) small.textContent = ar.기간시작.slice(5).replace('-', '/') + '~' + ar.기간끝.slice(5).replace('-', '/');
-    const nav = document.querySelector('#tabs a[data-panel="p-nov-intro"]'); if (nav) { nav.dataset.title = label + ' 상세'; nav.title = nav.dataset.title; nav.querySelector('span').textContent = nav.dataset.title; if (nav.classList.contains('on')) $('page-title').textContent = nav.dataset.title; }
+    const nav = document.querySelector('#tabs a[data-panel="p-nov-intro"]'); if (nav) { nav.dataset.title = '월별 상세'; nav.title = nav.dataset.title; nav.querySelector('span').textContent = nav.dataset.title; if (nav.classList.contains('on')) $('page-title').textContent = nav.dataset.title; }
   }
 
   // ---------- 열지도 그리기 ----------
